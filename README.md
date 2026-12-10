@@ -1,4 +1,4 @@
-# Caesar School — Annual Sports Meet Live Scoreboard
+# Caesar School — Annual Sports Meet 2026-2027 Live Scoreboard
 
 A self-contained, single-page live digital scoreboard, analytics dashboard, and event scoring management system built for **Caesar School, Mal (Malbazar)**'s Annual Sports Meet.
 
