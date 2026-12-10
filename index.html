@@ -312,7 +312,7 @@
       display: grid;
       grid-template-columns: repeat(4, 1fr);
       flex: 1;
-      min-height: calc(100dvh - 195px);
+      min-height: clamp(270px, calc(100dvh - 245px), 520px);
     }
 
     @media (max-width: 960px) {
@@ -327,7 +327,7 @@
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      padding: clamp(0.85rem, 1.8vw, 1.45rem);
+      padding: clamp(0.65rem, 1.3vw, 1.15rem);
       color: #ffffff;
       transition: transform 0.25s ease, box-shadow 0.25s ease;
       overflow: hidden;
@@ -478,13 +478,13 @@
 
     .score-center {
       text-align: center;
-      margin: clamp(0.55rem, 1.6vh, 1.3rem) 0;
+      margin: clamp(0.35rem, 1vh, 0.85rem) 0;
       position: relative;
       z-index: 1;
     }
 
     .score-number {
-      font-size: clamp(2.8rem, 6.2vw, 6.4rem);
+      font-size: clamp(2.5rem, 5.4vw, 5.4rem);
       font-weight: 950;
       line-height: 0.95;
       letter-spacing: -0.03em;
@@ -2170,9 +2170,9 @@
       const sc = document.getElementById('scorerSection');
 
       ws.classList.toggle('split-mode', view === 'split');
-      sb.classList.toggle('hidden', view === 'scorer' || view === 'leaders');
-      ld.classList.toggle('hidden', view === 'scorer' || view === 'split');
-      sc.classList.toggle('hidden', view === 'scoreboard' || view === 'leaders');
+      sb.classList.toggle('hidden', view !== 'scoreboard' && view !== 'split');
+      ld.classList.toggle('hidden', view !== 'leaders');
+      sc.classList.toggle('hidden', view !== 'scorer' && view !== 'split');
     }
 
     function toggleMarquee() {
