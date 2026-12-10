@@ -1,0 +1,1515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>Caesar School — Annual Sports Meet Live Scoreboard</title>
+  <link rel="icon" type="image/png" href="logo.png" />
+  <style>
+    :root {
+      --bg-dark: #090d16;
+      --bg-panel: #111827;
+      --bg-card: #161f33;
+      --border-subtle: rgba(255, 255, 255, 0.12);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+
+      --red-primary: #dc2626;
+      --red-deep: #7f1d1d;
+      --red-glow: rgba(239, 68, 68, 0.45);
+
+      --blue-primary: #2563eb;
+      --blue-deep: #1e3a8a;
+      --blue-glow: rgba(59, 130, 246, 0.45);
+
+      --green-primary: #16a34a;
+      --green-deep: #14532d;
+      --green-glow: rgba(34, 197, 94, 0.45);
+
+      --yellow-primary: #eab308;
+      --yellow-deep: #713f12;
+      --yellow-glow: rgba(250, 204, 21, 0.45);
+
+      --gold: #fbbf24;
+      --silver: #e2e8f0;
+      --bronze: #d97706;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      min-height: 100dvh;
+      background: radial-gradient(circle at top, #131c31 0%, #070a12 100%);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      overflow-x: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Top Header */
+    .app-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.65rem 1.25rem;
+      background: rgba(11, 16, 29, 0.92);
+      border-bottom: 1px solid var(--border-subtle);
+      backdrop-filter: blur(12px);
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+
+    .brand-block {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      min-width: 0;
+    }
+
+    .crest-wrapper {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      background: #ffffff;
+      padding: 3px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+
+    .crest-wrapper img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .brand-text h1 {
+      font-size: clamp(1rem, 2vw, 1.35rem);
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      line-height: 1.15;
+      color: #ffffff;
+      text-transform: uppercase;
+    }
+
+    .brand-text .subtitle {
+      font-size: clamp(0.72rem, 1.2vw, 0.85rem);
+      color: #fbbf24;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+    }
+
+    .header-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .view-switcher {
+      display: inline-flex;
+      background: rgba(255, 255, 255, 0.06);
+      padding: 3px;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+    }
+
+    .view-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      padding: 0.45rem 0.75rem;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      min-height: 36px;
+      white-space: nowrap;
+    }
+
+    .view-btn.active {
+      background: #2563eb;
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.45);
+    }
+
+    .icon-btn {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--border-subtle);
+      color: #f8fafc;
+      padding: 0.45rem 0.75rem;
+      border-radius: 9px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      min-height: 36px;
+      transition: background 0.2s ease;
+    }
+
+    .icon-btn:hover {
+      background: rgba(255, 255, 255, 0.16);
+    }
+
+    /* Main Workspace Layout */
+    .workspace {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 0.85rem 1.25rem;
+      gap: 1rem;
+      width: 100%;
+      max-width: 1920px;
+      margin: 0 auto;
+    }
+
+    .workspace.split-mode {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      align-items: start;
+    }
+
+    @media (max-width: 1120px) {
+      .workspace.split-mode {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Unified 4-House Live Scoreboard Template */
+    .scoreboard-shell {
+      display: flex;
+      flex-direction: column;
+      background: #0c1220;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+      flex: 1;
+    }
+
+    .scoreboard-topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.6rem;
+      padding: 0.65rem 1rem;
+      background: linear-gradient(90deg, #0f172a 0%, #1e293b 50%, #0f172a 100%);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .live-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      background: rgba(220, 38, 38, 0.18);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      color: #fca5a5;
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #ef4444;
+      box-shadow: 0 0 8px #ef4444;
+      animation: pulseDot 1.4s infinite;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.8); }
+    }
+
+    .category-pills {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      overflow-x: auto;
+      scrollbar-width: none;
+      max-width: 100%;
+    }
+
+    .category-pills::-webkit-scrollbar {
+      display: none;
+    }
+
+    .cat-pill {
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #cbd5e1;
+      padding: 0.3rem 0.7rem;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.2s ease;
+    }
+
+    .cat-pill.active {
+      background: #fbbf24;
+      color: #090d16;
+      border-color: #fbbf24;
+    }
+
+    .points-legend {
+      font-size: 0.76rem;
+      color: #cbd5e1;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      white-space: nowrap;
+    }
+
+    /* Unified 4-House Color Grid (Together in a single template) */
+    .houses-unified-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      flex: 1;
+      min-height: 360px;
+    }
+
+    /* Mobile & Small Screens: 2x2 unified quadrant so all 4 houses stay visible together */
+    @media (max-width: 960px) {
+      .houses-unified-grid {
+        grid-template-columns: repeat(2, 1fr);
+        min-height: 440px;
+      }
+    }
+
+    .house-panel {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: clamp(0.85rem, 1.8vw, 1.5rem);
+      color: #ffffff;
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+      overflow: hidden;
+    }
+
+    .house-panel::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at top right, rgba(255, 255, 255, 0.22), transparent 65%);
+      pointer-events: none;
+    }
+
+    .house-panel.red {
+      background: linear-gradient(165deg, #ef4444 0%, #b91c1c 55%, #7f1d1d 100%);
+      border-right: 1px solid rgba(255, 255, 255, 0.18);
+    }
+
+    .house-panel.blue {
+      background: linear-gradient(165deg, #3b82f6 0%, #1d4ed8 55%, #1e3a8a 100%);
+      border-right: 1px solid rgba(255, 255, 255, 0.18);
+    }
+
+    .house-panel.green {
+      background: linear-gradient(165deg, #22c55e 0%, #15803d 55%, #14532d 100%);
+      border-right: 1px solid rgba(255, 255, 255, 0.18);
+    }
+
+    .house-panel.yellow {
+      background: linear-gradient(165deg, #facc15 0%, #ca8a04 55%, #854d0e 100%);
+      color: #0f172a;
+    }
+
+    @media (max-width: 960px) {
+      .house-panel.red, .house-panel.blue {
+        border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+      }
+      .house-panel.blue {
+        border-right: none;
+      }
+    }
+
+    .house-panel.yellow .house-subtext,
+    .house-panel.yellow .stat-chip,
+    .house-panel.yellow .cat-mini-row {
+      color: #0f172a;
+    }
+
+    .house-panel.yellow .stat-chip {
+      background: rgba(15, 23, 42, 0.12);
+      border-color: rgba(15, 23, 42, 0.2);
+    }
+
+    .house-top-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 0.4rem;
+      position: relative;
+      z-index: 1;
+    }
+
+    .house-name {
+      font-size: clamp(1.1rem, 2vw, 1.75rem);
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      line-height: 1.1;
+    }
+
+    .house-subtext {
+      font-size: clamp(0.68rem, 1vw, 0.8rem);
+      opacity: 0.88;
+      font-weight: 600;
+      margin-top: 2px;
+    }
+
+    .rank-badge {
+      padding: 0.25rem 0.6rem;
+      border-radius: 999px;
+      font-size: clamp(0.68rem, 0.95vw, 0.82rem);
+      font-weight: 900;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      background: rgba(0, 0, 0, 0.35);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .rank-badge.rank-1 {
+      background: linear-gradient(135deg, #fef08a 0%, #f59e0b 100%);
+      color: #090d16;
+      border-color: #ffffff;
+      box-shadow: 0 4px 15px rgba(245, 158, 11, 0.55);
+    }
+
+    .score-center {
+      text-align: center;
+      margin: clamp(0.6rem, 1.8vh, 1.4rem) 0;
+      position: relative;
+      z-index: 1;
+    }
+
+    .score-number {
+      font-size: clamp(2.8rem, 6.2vw, 6.5rem);
+      font-weight: 950;
+      line-height: 0.95;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+      text-shadow: 0 6px 22px rgba(0, 0, 0, 0.28);
+      transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .house-panel.yellow .score-number {
+      text-shadow: 0 2px 10px rgba(255, 255, 255, 0.35);
+    }
+
+    .score-bump {
+      transform: scale(1.12);
+    }
+
+    .score-label {
+      font-size: clamp(0.7rem, 0.95vw, 0.85rem);
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      opacity: 0.88;
+      margin-top: 0.35rem;
+    }
+
+    .house-bottom-stats {
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+      position: relative;
+      z-index: 1;
+    }
+
+    .medal-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.35rem;
+    }
+
+    .stat-chip {
+      background: rgba(0, 0, 0, 0.24);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 9px;
+      padding: 0.32rem 0.4rem;
+      text-align: center;
+      font-size: clamp(0.7rem, 0.9vw, 0.82rem);
+      font-weight: 800;
+    }
+
+    .discipline-pill {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(0, 0, 0, 0.28);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 9px;
+      padding: 0.35rem 0.6rem;
+      font-size: clamp(0.72rem, 0.9vw, 0.82rem);
+      font-weight: 700;
+    }
+
+    .house-panel.yellow .discipline-pill {
+      background: rgba(15, 23, 42, 0.14);
+      border-color: rgba(15, 23, 42, 0.22);
+    }
+
+    .cat-mini-breakdown {
+      display: flex;
+      justify-content: space-between;
+      gap: 0.25rem;
+      font-size: clamp(0.66rem, 0.82vw, 0.76rem);
+      font-weight: 700;
+      opacity: 0.92;
+      padding-top: 0.2rem;
+    }
+
+    /* Marquee Ticker at Bottom of Template */
+    .marquee-bar {
+      display: flex;
+      align-items: center;
+      background: #070b14;
+      border-top: 1px solid rgba(255, 255, 255, 0.14);
+      height: 42px;
+      overflow: hidden;
+    }
+
+    .marquee-label {
+      background: #dc2626;
+      color: #ffffff;
+      font-size: 0.75rem;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 0 0.9rem;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      flex-shrink: 0;
+      z-index: 2;
+    }
+
+    .marquee-viewport {
+      flex: 1;
+      overflow: hidden;
+      position: relative;
+      height: 100%;
+      display: flex;
+      align-items: center;
+    }
+
+    .marquee-track {
+      display: inline-flex;
+      align-items: center;
+      white-space: nowrap;
+      will-change: transform;
+      animation: marqueeScroll 32s linear infinite;
+    }
+
+    .marquee-bar:hover .marquee-track,
+    .marquee-bar.paused .marquee-track {
+      animation-play-state: paused;
+    }
+
+    @keyframes marqueeScroll {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+
+    .marquee-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0 1.5rem;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: #e2e8f0;
+    }
+
+    .marquee-sep {
+      color: #fbbf24;
+      font-weight: 900;
+    }
+
+    .marquee-toggle {
+      background: rgba(255, 255, 255, 0.08);
+      border: none;
+      border-left: 1px solid rgba(255, 255, 255, 0.12);
+      color: #cbd5e1;
+      height: 100%;
+      padding: 0 0.75rem;
+      font-size: 0.75rem;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .marquee-toggle:hover {
+      background: rgba(255, 255, 255, 0.16);
+      color: #ffffff;
+    }
+
+    /* Scorer & Event Management Panel */
+    .scorer-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .card-box {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 1.1rem;
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 0.9rem;
+      padding-bottom: 0.6rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .card-header h2 {
+      font-size: 1rem;
+      font-weight: 800;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.75rem;
+    }
+
+    @media (max-width: 600px) {
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+    }
+
+    .field-group.full {
+      grid-column: 1 / -1;
+    }
+
+    label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #cbd5e1;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    select,
+    textarea {
+      background: #0b1120;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 10px;
+      color: #ffffff;
+      padding: 0.55rem 0.75rem;
+      font-size: 16px; /* Prevents iOS auto-zoom */
+      min-height: 42px;
+      width: 100%;
+      outline: none;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: #3b82f6;
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.25);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+      color: #ffffff;
+      border: none;
+      border-radius: 10px;
+      padding: 0.6rem 1rem;
+      font-size: 0.88rem;
+      font-weight: 800;
+      cursor: pointer;
+      min-height: 42px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .btn-primary:hover {
+      box-shadow: 0 6px 18px rgba(37, 99, 235, 0.45);
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.08);
+      color: #f8fafc;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 10px;
+      padding: 0.55rem 0.85rem;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      min-height: 40px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+    }
+
+    .btn-danger {
+      background: rgba(220, 38, 38, 0.16);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      border-radius: 10px;
+      padding: 0.55rem 0.85rem;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      min-height: 40px;
+    }
+
+    /* Discipline Grid */
+    .discipline-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.75rem;
+    }
+
+    @media (max-width: 640px) {
+      .discipline-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .disc-card {
+      background: #0b1120;
+      border-radius: 12px;
+      padding: 0.75rem;
+      border-left: 5px solid #64748b;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .disc-card.red { border-left-color: #ef4444; }
+    .disc-card.blue { border-left-color: #3b82f6; }
+    .disc-card.green { border-left-color: #22c55e; }
+    .disc-card.yellow { border-left-color: #eab308; }
+
+    .disc-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 800;
+      font-size: 0.88rem;
+    }
+
+    .disc-controls {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .step-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.08);
+      color: #ffffff;
+      font-size: 1.1rem;
+      font-weight: 800;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    input[type="range"] {
+      flex: 1;
+      accent-color: #fbbf24;
+      cursor: pointer;
+    }
+
+    /* Event List Table */
+    .events-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+      max-height: 430px;
+      overflow-y: auto;
+      padding-right: 0.2rem;
+    }
+
+    .event-row {
+      background: #0b1120;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      padding: 0.75rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.65rem;
+    }
+
+    .event-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+      min-width: 180px;
+      flex: 1;
+    }
+
+    .event-title {
+      font-weight: 800;
+      font-size: 0.92rem;
+      color: #ffffff;
+    }
+
+    .cat-tag {
+      display: inline-block;
+      font-size: 0.7rem;
+      font-weight: 800;
+      padding: 0.15rem 0.5rem;
+      border-radius: 6px;
+      background: rgba(59, 130, 246, 0.2);
+      color: #93c5fd;
+      width: fit-content;
+      text-transform: uppercase;
+    }
+
+    .podium-selects {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(95px, 1fr));
+      gap: 0.4rem;
+      flex: 2;
+      min-width: 280px;
+    }
+
+    @media (max-width: 540px) {
+      .podium-selects {
+        grid-template-columns: 1fr;
+        min-width: 100%;
+      }
+    }
+
+    .podium-box label {
+      font-size: 0.68rem;
+      color: #94a3b8;
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    .podium-box select {
+      min-height: 36px;
+      padding: 0.3rem 0.5rem;
+      font-size: 0.82rem;
+    }
+
+    .toolbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Footer Attribution */
+    .app-footer {
+      text-align: center;
+      padding: 0.65rem 1rem;
+      font-size: 0.8rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: #cbd5e1;
+      background: rgba(7, 11, 20, 0.95);
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .app-footer span {
+      color: #fbbf24;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="app-header">
+    <div class="brand-block">
+      <div class="crest-wrapper">
+        <img id="schoolLogo" src="data:image/jpeg;base64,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" alt="Caesar School Crest" onerror="this.src='logo.png'" />
+      </div>
+      <div class="brand-text">
+        <h1>Caesar School — Annual Sports Meet</h1>
+        <div class="subtitle">Sapiens Homo Dominator Et Astris • Live Digital Scoreboard</div>
+      </div>
+    </div>
+
+    <div class="header-controls">
+      <div class="view-switcher" role="tablist" aria-label="Display Mode">
+        <button class="view-btn active" data-view="scoreboard" onclick="setView('scoreboard')">Live Scoreboard</button>
+        <button class="view-btn" data-view="split" onclick="setView('split')">Split View</button>
+        <button class="view-btn" data-view="scorer" onclick="setView('scorer')">Scorer Panel</button>
+      </div>
+      <button class="icon-btn" onclick="toggleFullscreen()" title="Toggle Fullscreen">⛶ Fullscreen</button>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main id="workspace" class="workspace">
+
+    <!-- Unified 4-House Live Scoreboard Template -->
+    <section id="scoreboardSection" class="scoreboard-shell" aria-label="Live House Scoreboard">
+      <div class="scoreboard-topbar">
+        <div class="live-badge"><span class="live-dot"></span> LIVE STANDINGS</div>
+
+        <div class="category-pills" id="categoryFilters">
+          <button class="cat-pill active" data-cat="ALL" onclick="setCategoryFilter('ALL')">All Categories</button>
+          <button class="cat-pill" data-cat="Sub Junior" onclick="setCategoryFilter('Sub Junior')">Sub Junior</button>
+          <button class="cat-pill" data-cat="Junior" onclick="setCategoryFilter('Junior')">Junior</button>
+          <button class="cat-pill" data-cat="Senior" onclick="setCategoryFilter('Senior')">Senior</button>
+        </div>
+
+        <div class="points-legend">
+          <span>🥇 1st: <strong>5 pts</strong></span>
+          <span>🥈 2nd: <strong>3 pts</strong></span>
+          <span>🥉 3rd: <strong>1 pt</strong></span>
+        </div>
+      </div>
+
+      <!-- Single Unified 4-House Color Grid -->
+      <div class="houses-unified-grid" id="housesGrid"></div>
+
+      <!-- Marquee Latest Updates -->
+      <div class="marquee-bar" id="marqueeBar">
+        <div class="marquee-label">📢 LATEST UPDATES</div>
+        <div class="marquee-viewport">
+          <div class="marquee-track" id="marqueeTrack"></div>
+        </div>
+        <button class="marquee-toggle" id="marqueeToggleBtn" onclick="toggleMarquee()">Pause</button>
+      </div>
+    </section>
+
+    <!-- Scorer & Event Administration Panel -->
+    <section id="scorerSection" class="scorer-panel hidden" aria-label="Event Scoring Panel">
+
+      <!-- House Discipline Points (Max 10 Points per House) -->
+      <div class="card-box">
+        <div class="card-header">
+          <h2>🛡️ House Discipline Points (Max 10 pts)</h2>
+          <span style="font-size:0.76rem; color:#94a3b8;">Added to Grand Total (All Categories)</span>
+        </div>
+        <div class="discipline-grid" id="disciplineGrid"></div>
+      </div>
+
+      <!-- Add Single Event or Bulk Upload -->
+      <div class="card-box">
+        <div class="card-header">
+          <h2>➕ Add Event / Upload Event List</h2>
+          <div class="toolbar-actions">
+            <label class="btn-secondary" style="cursor:pointer;">
+              📂 Upload CSV / TXT
+              <input type="file" id="csvUploadInput" accept=".csv,.txt" class="hidden" onchange="handleFileUpload(event)" />
+            </label>
+            <button class="btn-secondary" onclick="downloadSampleCSV()">⬇ Sample CSV</button>
+          </div>
+        </div>
+
+        <form onsubmit="addSingleEvent(event)" class="form-grid">
+          <div class="field-group">
+            <label for="newEventName">Event Name</label>
+            <input type="text" id="newEventName" placeholder="e.g., 100m Sprint (Boys)" required />
+          </div>
+          <div class="field-group">
+            <label for="newEventCategory">Category</label>
+            <select id="newEventCategory">
+              <option value="Sub Junior">Sub Junior</option>
+              <option value="Junior">Junior</option>
+              <option value="Senior">Senior</option>
+            </select>
+          </div>
+          <div class="field-group full">
+            <button type="submit" class="btn-primary">+ Add Event to Meet</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Event Results Entry -->
+      <div class="card-box">
+        <div class="card-header">
+          <h2>🏅 Event Results & Live Scoring (<span id="eventCount">0</span>)</h2>
+          <div class="toolbar-actions">
+            <button class="btn-secondary" onclick="exportResultsCSV()">📤 Export Results</button>
+            <button class="btn-danger" onclick="clearAllScores()">Clear Scores</button>
+            <button class="btn-danger" onclick="resetToEmpty()">Empty Event List</button>
+          </div>
+        </div>
+        <div class="events-list" id="eventsList"></div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- Attribution Footer -->
+  <footer class="app-footer">
+    Concept Designed and Developed by <span>Ambik Mojumder</span>
+  </footer>
+
+  <script>
+    const HOUSES = [
+      { id: 'red', name: 'Red House', short: 'RED', motto: 'Courage & Passion' },
+      { id: 'blue', name: 'Blue House', short: 'BLUE', motto: 'Wisdom & Loyalty' },
+      { id: 'green', name: 'Green House', short: 'GREEN', motto: 'Harmony & Growth' },
+      { id: 'yellow', name: 'Yellow House', short: 'YELLOW', motto: 'Energy & Excellence' }
+    ];
+
+    const STORAGE_KEY = 'caesar_sports_scoreboard_v1';
+
+    const DEFAULT_STATE = {
+      events: [
+        { id: 'ev-1', name: '100m Sprint (Boys)', category: 'Sub Junior', first: 'red', second: 'blue', third: 'yellow' },
+        { id: 'ev-2', name: '100m Sprint (Girls)', category: 'Sub Junior', first: 'green', second: 'red', third: 'blue' },
+        { id: 'ev-3', name: 'Obstacle Race', category: 'Sub Junior', first: '', second: '', third: '' },
+        { id: 'ev-4', name: '200m Race (Boys)', category: 'Junior', first: 'blue', second: 'yellow', third: 'green' },
+        { id: 'ev-5', name: 'Hurdle Race', category: 'Junior', first: '', second: '', third: '' },
+        { id: 'ev-6', name: 'Long Jump (Girls)', category: 'Junior', first: 'yellow', second: 'green', third: 'red' },
+        { id: 'ev-7', name: 'Maize Drill', category: 'Junior', first: '', second: '', third: '' },
+        { id: 'ev-8', name: '400m Relay (Boys)', category: 'Senior', first: 'red', second: 'green', third: 'blue' },
+        { id: 'ev-9', name: 'Shot Put (Senior)', category: 'Senior', first: '', second: '', third: '' },
+        { id: 'ev-10', name: 'House Drill', category: 'Senior', first: '', second: '', third: '' },
+        { id: 'ev-11', name: 'Pyramids', category: 'Senior', first: '', second: '', third: '' }
+      ],
+      discipline: {
+        red: { points: 8, note: 'March Past & Track Discipline' },
+        blue: { points: 9, note: 'Uniform & Ground Conduct' },
+        green: { points: 8, note: 'Team Assembly & Punctuality' },
+        yellow: { points: 9, note: 'Cheer Squad & Fair Play' }
+      }
+    };
+
+    let state = loadState();
+    let activeCategory = 'ALL';
+    let currentView = 'scoreboard';
+    let previousTotals = { red: 0, blue: 0, green: 0, yellow: 0 };
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed && Array.isArray(parsed.events) && parsed.discipline) {
+            return parsed;
+          }
+        }
+      } catch (e) {
+        console.warn('Could not load saved state:', e);
+      }
+      return JSON.parse(JSON.stringify(DEFAULT_STATE));
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn('Could not persist state:', e);
+      }
+    }
+
+    function computeStandings() {
+      const stats = {};
+      HOUSES.forEach(h => {
+        stats[h.id] = {
+          id: h.id,
+          name: h.name,
+          motto: h.motto,
+          eventPoints: 0,
+          disciplinePoints: Math.min(10, Math.max(0, Number(state.discipline[h.id]?.points || 0))),
+          total: 0,
+          gold: 0,
+          silver: 0,
+          bronze: 0,
+          byCat: { 'Sub Junior': 0, 'Junior': 0, 'Senior': 0 }
+        };
+      });
+
+      state.events.forEach(ev => {
+        if (activeCategory !== 'ALL' && ev.category !== activeCategory) return;
+
+        if (ev.first && stats[ev.first]) {
+          stats[ev.first].eventPoints += 5;
+          stats[ev.first].gold += 1;
+          stats[ev.first].byCat[ev.category] = (stats[ev.first].byCat[ev.category] || 0) + 5;
+        }
+        if (ev.second && stats[ev.second]) {
+          stats[ev.second].eventPoints += 3;
+          stats[ev.second].silver += 1;
+          stats[ev.second].byCat[ev.category] = (stats[ev.second].byCat[ev.category] || 0) + 3;
+        }
+        if (ev.third && stats[ev.third]) {
+          stats[ev.third].eventPoints += 1;
+          stats[ev.third].bronze += 1;
+          stats[ev.third].byCat[ev.category] = (stats[ev.third].byCat[ev.category] || 0) + 1;
+        }
+      });
+
+      HOUSES.forEach(h => {
+        const disc = activeCategory === 'ALL' ? stats[h.id].disciplinePoints : 0;
+        stats[h.id].total = stats[h.id].eventPoints + disc;
+      });
+
+      // Determine ranks (dense ranking on ties)
+      const sorted = Object.values(stats).sort((a, b) =>
+        b.total - a.total || b.gold - a.gold || b.silver - a.silver || b.bronze - a.bronze
+      );
+
+      let currentRank = 1;
+      sorted.forEach((item, idx) => {
+        if (idx > 0 && item.total < sorted[idx - 1].total) {
+          currentRank = idx + 1;
+        }
+        item.rank = currentRank;
+      });
+
+      return stats;
+    }
+
+    function formatRankLabel(rank) {
+      if (rank === 1) return '👑 1ST PLACE';
+      if (rank === 2) return '2ND PLACE';
+      if (rank === 3) return '3RD PLACE';
+      return '4TH PLACE';
+    }
+
+    function renderScoreboard() {
+      const grid = document.getElementById('housesGrid');
+      const stats = computeStandings();
+
+      grid.innerHTML = HOUSES.map(h => {
+        const s = stats[h.id];
+        const isFirst = s.rank === 1 && s.total > 0;
+        const bumped = previousTotals[h.id] !== s.total ? 'score-bump' : '';
+        previousTotals[h.id] = s.total;
+
+        return `
+          <article class="house-panel ${h.id}">
+            <div class="house-top-row">
+              <div>
+                <div class="house-name">${h.name}</div>
+                <div class="house-subtext">${h.motto}</div>
+              </div>
+              <span class="rank-badge ${isFirst ? 'rank-1' : ''}">${formatRankLabel(s.rank)}</span>
+            </div>
+
+            <div class="score-center">
+              <div class="score-number ${bumped}" id="score-${h.id}">${s.total}</div>
+              <div class="score-label">${activeCategory === 'ALL' ? 'TOTAL POINTS' : activeCategory + ' POINTS'}</div>
+            </div>
+
+            <div class="house-bottom-stats">
+              <div class="medal-row">
+                <div class="stat-chip">🥇 ${s.gold}</div>
+                <div class="stat-chip">🥈 ${s.silver}</div>
+                <div class="stat-chip">🥉 ${s.bronze}</div>
+              </div>
+              ${activeCategory === 'ALL' ? `
+                <div class="discipline-pill">
+                  <span>🛡️ Discipline</span>
+                  <span>${s.disciplinePoints} / 10 pts</span>
+                </div>
+              ` : ''}
+              <div class="cat-mini-breakdown">
+                <span>SJ: ${s.byCat['Sub Junior']}</span>
+                <span>JR: ${s.byCat['Junior']}</span>
+                <span>SR: ${s.byCat['Senior']}</span>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      setTimeout(() => {
+        document.querySelectorAll('.score-bump').forEach(el => el.classList.remove('score-bump'));
+      }, 300);
+
+      renderMarquee(stats);
+    }
+
+    function renderMarquee(stats) {
+      const track = document.getElementById('marqueeTrack');
+      const completed = state.events.filter(e => e.first || e.second || e.third);
+      const items = [];
+
+      const houseTitle = (id) => {
+        const found = HOUSES.find(h => h.id === id);
+        return found ? found.name : '—';
+      };
+
+      if (completed.length === 0) {
+        items.push('Welcome to Caesar School Annual Sports Meet! Live event scores will scroll here as results are declared.');
+      } else {
+        completed.slice().reverse().forEach(ev => {
+          const parts = [];
+          if (ev.first) parts.push(`🥇 1st: ${houseTitle(ev.first)} (+5)`);
+          if (ev.second) parts.push(`🥈 2nd: ${houseTitle(ev.second)} (+3)`);
+          if (ev.third) parts.push(`🥉 3rd: ${houseTitle(ev.third)} (+1)`);
+          items.push(`<strong>[${ev.category}] ${ev.name}</strong> — ${parts.join(' • ')}`);
+        });
+      }
+
+      const discSummary = HOUSES.map(h => `${h.short}: ${stats[h.id].disciplinePoints}/10`).join(' | ');
+      items.push(`🛡️ <strong>Discipline Standings:</strong> ${discSummary}`);
+
+      const singlePass = items.map(text => `
+        <span class="marquee-item">${text} <span class="marquee-sep">★</span></span>
+      `).join('');
+
+      // Duplicate content for seamless infinite scroll
+      track.innerHTML = singlePass + singlePass;
+    }
+
+    function renderDisciplinePanel() {
+      const container = document.getElementById('disciplineGrid');
+      container.innerHTML = HOUSES.map(h => {
+        const entry = state.discipline[h.id] || { points: 0, note: '' };
+        return `
+          <div class="disc-card ${h.id}">
+            <div class="disc-top">
+              <span>${h.name}</span>
+              <span>${entry.points} / 10 pts</span>
+            </div>
+            <div class="disc-controls">
+              <button type="button" class="step-btn" onclick="adjustDiscipline('${h.id}', -1)">−</button>
+              <input type="range" min="0" max="10" step="1" value="${entry.points}"
+                     oninput="setDisciplinePoints('${h.id}', this.value)" />
+              <button type="button" class="step-btn" onclick="adjustDiscipline('${h.id}', 1)">+</button>
+            </div>
+            <input type="text" placeholder="Discipline remark (optional)..." value="${escapeHtml(entry.note || '')}"
+                   onchange="setDisciplineNote('${h.id}', this.value)" style="min-height:36px; font-size:0.82rem;" />
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderEventsList() {
+      const list = document.getElementById('eventsList');
+      document.getElementById('eventCount').textContent = state.events.length;
+
+      if (state.events.length === 0) {
+        list.innerHTML = `<div style="text-align:center; padding:1.5rem; color:#94a3b8; font-size:0.88rem;">No events loaded yet. Add an event above or upload a CSV/TXT event list.</div>`;
+        return;
+      }
+
+      const houseOptions = (selected) => {
+        return `<option value="">-- Select --</option>` + HOUSES.map(h =>
+          `<option value="${h.id}" ${selected === h.id ? 'selected' : ''}>${h.name}</option>`
+        ).join('');
+      };
+
+      list.innerHTML = state.events.map((ev, index) => `
+        <div class="event-row">
+          <div class="event-meta">
+            <span class="cat-tag">${escapeHtml(ev.category)}</span>
+            <div class="event-title">${index + 1}. ${escapeHtml(ev.name)}</div>
+          </div>
+          <div class="podium-selects">
+            <div class="podium-box">
+              <label>🥇 1st (5 pts)</label>
+              <select onchange="updateEventPosition('${ev.id}', 'first', this.value)">${houseOptions(ev.first)}</select>
+            </div>
+            <div class="podium-box">
+              <label>🥈 2nd (3 pts)</label>
+              <select onchange="updateEventPosition('${ev.id}', 'second', this.value)">${houseOptions(ev.second)}</select>
+            </div>
+            <div class="podium-box">
+              <label>🥉 3rd (1 pt)</label>
+              <select onchange="updateEventPosition('${ev.id}', 'third', this.value)">${houseOptions(ev.third)}</select>
+            </div>
+          </div>
+          <button type="button" class="btn-danger" onclick="deleteEvent('${ev.id}')" title="Remove Event" style="padding:0.4rem 0.65rem;">✕</button>
+        </div>
+      `).join('');
+    }
+
+    function adjustDiscipline(houseId, delta) {
+      const current = Number(state.discipline[houseId]?.points || 0);
+      setDisciplinePoints(houseId, current + delta);
+    }
+
+    function setDisciplinePoints(houseId, val) {
+      const clamped = Math.min(10, Math.max(0, Math.round(Number(val) || 0)));
+      if (!state.discipline[houseId]) state.discipline[houseId] = { points: 0, note: '' };
+      state.discipline[houseId].points = clamped;
+      saveState();
+      renderDisciplinePanel();
+      renderScoreboard();
+    }
+
+    function setDisciplineNote(houseId, note) {
+      if (!state.discipline[houseId]) state.discipline[houseId] = { points: 0, note: '' };
+      state.discipline[houseId].note = note;
+      saveState();
+    }
+
+    function updateEventPosition(eventId, place, houseId) {
+      const ev = state.events.find(e => e.id === eventId);
+      if (!ev) return;
+      ev[place] = houseId;
+      saveState();
+      renderScoreboard();
+    }
+
+    function addSingleEvent(e) {
+      e.preventDefault();
+      const nameInput = document.getElementById('newEventName');
+      const catInput = document.getElementById('newEventCategory');
+      const name = nameInput.value.trim();
+      if (!name) return;
+
+      state.events.push({
+        id: 'ev-' + Date.now(),
+        name,
+        category: catInput.value,
+        first: '',
+        second: '',
+        third: ''
+      });
+      nameInput.value = '';
+      saveState();
+      renderAll();
+    }
+
+    function deleteEvent(eventId) {
+      state.events = state.events.filter(e => e.id !== eventId);
+      saveState();
+      renderAll();
+    }
+
+    function clearAllScores() {
+      if (!confirm('Clear all 1st, 2nd, 3rd positions and reset discipline points to 0?')) return;
+      state.events.forEach(ev => {
+        ev.first = '';
+        ev.second = '';
+        ev.third = '';
+      });
+      HOUSES.forEach(h => {
+        state.discipline[h.id] = { points: 0, note: '' };
+      });
+      saveState();
+      renderAll();
+    }
+
+    function resetToEmpty() {
+      if (!confirm('Remove all demo/existing events so you can upload your official event list?')) return;
+      state.events = [];
+      HOUSES.forEach(h => {
+        state.discipline[h.id] = { points: 0, note: '' };
+      });
+      saveState();
+      renderAll();
+    }
+
+    function normalizeHouse(raw) {
+      if (!raw) return '';
+      const val = raw.trim().toLowerCase();
+      if (val.startsWith('red')) return 'red';
+      if (val.startsWith('blue')) return 'blue';
+      if (val.startsWith('green')) return 'green';
+      if (val.startsWith('yellow')) return 'yellow';
+      return '';
+    }
+
+    function normalizeCategory(raw) {
+      if (!raw) return 'Junior';
+      const val = raw.trim().toLowerCase();
+      if (val.includes('sub')) return 'Sub Junior';
+      if (val.includes('sen')) return 'Senior';
+      return 'Junior';
+    }
+
+    function handleFileUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const text = e.target.result;
+        const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        const imported = [];
+
+        lines.forEach((line, idx) => {
+          const cols = line.split(',').map(c => c.trim().replace(/^"|"$/g, ''));
+          if (idx === 0 && cols[0].toLowerCase().includes('event')) return; // skip header
+          if (!cols[0]) return;
+
+          imported.push({
+            id: 'ev-' + Date.now() + '-' + idx,
+            name: cols[0],
+            category: normalizeCategory(cols[1]),
+            first: normalizeHouse(cols[2]),
+            second: normalizeHouse(cols[3]),
+            third: normalizeHouse(cols[4])
+          });
+        });
+
+        if (imported.length > 0) {
+          const replace = confirm(`Found ${imported.length} events. Click OK to REPLACE the current event list, or Cancel to APPEND them.`);
+          state.events = replace ? imported : state.events.concat(imported);
+          saveState();
+          renderAll();
+        } else {
+          alert('No valid events found in the uploaded file.');
+        }
+        event.target.value = '';
+      };
+      reader.readAsText(file);
+    }
+
+    function downloadSampleCSV() {
+      const csv = [
+        'Event Name,Category,1st Position,2nd Position,3rd Position',
+        '100m Sprint (Boys),Sub Junior,,,',
+        '100m Sprint (Girls),Sub Junior,,,',
+        'Obstacle Race,Sub Junior,,,',
+        '200m Race (Boys),Junior,,,',
+        '200m Race (Girls),Junior,,,',
+        'Hurdle Race,Junior,,,',
+        '400m Relay (Boys),Senior,,,',
+        '400m Relay (Girls),Senior,,,',
+        'Long Jump (Boys),Junior,,,',
+        'High Jump (Girls),Senior,,,',
+        'Shot Put (Boys),Senior,,,',
+        'Discus Throw (Girls),Junior,,,',
+        'House Drill,Senior,,,',
+        'Pyramids,Senior,,,',
+        'Maize Drill,Junior,,,',
+        'March Past,Senior,,,',
+        'Tug of War,Senior,,,'
+      ].join('\n');
+      triggerDownload(csv, 'events_template.csv', 'text/csv');
+    }
+
+    function exportResultsCSV() {
+      const stats = computeStandings();
+      const rows = [
+        ['--- HOUSE STANDINGS ---'],
+        ['House', 'Event Points', 'Discipline Points (Max 10)', 'Grand Total', '1st', '2nd', '3rd'],
+        ...HOUSES.map(h => {
+          const s = stats[h.id];
+          return [h.name, s.eventPoints, s.disciplinePoints, s.total, s.gold, s.silver, s.bronze];
+        }),
+        [],
+        ['--- EVENT RESULTS ---'],
+        ['Event Name', 'Category', '1st Position (5 pts)', '2nd Position (3 pts)', '3rd Position (1 pt)'],
+        ...state.events.map(ev => [ev.name, ev.category, ev.first.toUpperCase(), ev.second.toUpperCase(), ev.third.toUpperCase()])
+      ];
+      const csv = rows.map(r => r.map(cell => `"${String(cell ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+      triggerDownload(csv, 'caesar_school_sports_results.csv', 'text/csv');
+    }
+
+    function triggerDownload(content, filename, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function setCategoryFilter(cat) {
+      activeCategory = cat;
+      document.querySelectorAll('.cat-pill').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.cat === cat);
+      });
+      renderScoreboard();
+    }
+
+    function setView(view) {
+      currentView = view;
+      document.querySelectorAll('.view-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.view === view);
+      });
+
+      const ws = document.getElementById('workspace');
+      const sb = document.getElementById('scoreboardSection');
+      const sc = document.getElementById('scorerSection');
+
+      ws.classList.toggle('split-mode', view === 'split');
+      sb.classList.toggle('hidden', view === 'scorer');
+      sc.classList.toggle('hidden', view === 'scoreboard');
+    }
+
+    function toggleMarquee() {
+      const bar = document.getElementById('marqueeBar');
+      const btn = document.getElementById('marqueeToggleBtn');
+      const paused = bar.classList.toggle('paused');
+      btn.textContent = paused ? 'Play' : 'Pause';
+    }
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      } else {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function renderAll() {
+      renderScoreboard();
+      renderDisciplinePanel();
+      renderEventsList();
+    }
+
+    renderAll();
+  </script>
+</body>
+</html>
