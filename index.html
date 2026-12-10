@@ -15,24 +15,10 @@
       --text-muted: #94a3b8;
 
       --red-primary: #dc2626;
-      --red-deep: #7f1d1d;
-      --red-glow: rgba(239, 68, 68, 0.45);
-
       --blue-primary: #2563eb;
-      --blue-deep: #1e3a8a;
-      --blue-glow: rgba(59, 130, 246, 0.45);
-
       --green-primary: #16a34a;
-      --green-deep: #14532d;
-      --green-glow: rgba(34, 197, 94, 0.45);
-
       --yellow-primary: #eab308;
-      --yellow-deep: #713f12;
-      --yellow-glow: rgba(250, 204, 21, 0.45);
-
       --gold: #fbbf24;
-      --silver: #e2e8f0;
-      --bronze: #d97706;
     }
 
     * {
@@ -51,6 +37,16 @@
       flex-direction: column;
     }
 
+    /* Confetti Canvas */
+    #confettiCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 120;
+    }
+
     /* Top Header */
     .app-header {
       display: flex;
@@ -59,7 +55,7 @@
       justify-content: space-between;
       gap: 0.75rem;
       padding: 0.65rem 1.25rem;
-      background: rgba(11, 16, 29, 0.92);
+      background: rgba(11, 16, 29, 0.94);
       border-bottom: 1px solid var(--border-subtle);
       backdrop-filter: blur(12px);
       position: sticky;
@@ -95,7 +91,7 @@
     }
 
     .brand-text h1 {
-      font-size: clamp(1rem, 2vw, 1.35rem);
+      font-size: clamp(0.98rem, 1.9vw, 1.32rem);
       font-weight: 800;
       letter-spacing: 0.02em;
       line-height: 1.15;
@@ -104,7 +100,7 @@
     }
 
     .brand-text .subtitle {
-      font-size: clamp(0.72rem, 1.2vw, 0.85rem);
+      font-size: clamp(0.7rem, 1.15vw, 0.84rem);
       color: #fbbf24;
       font-weight: 600;
       letter-spacing: 0.04em;
@@ -114,7 +110,7 @@
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 0.5rem;
+      gap: 0.45rem;
     }
 
     .view-switcher {
@@ -123,15 +119,17 @@
       padding: 3px;
       border-radius: 10px;
       border: 1px solid var(--border-subtle);
+      overflow-x: auto;
+      max-width: 100%;
     }
 
     .view-btn {
       background: transparent;
       border: none;
       color: var(--text-muted);
-      padding: 0.45rem 0.75rem;
+      padding: 0.42rem 0.7rem;
       border-radius: 8px;
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       font-weight: 700;
       cursor: pointer;
       transition: all 0.2s ease;
@@ -149,20 +147,33 @@
       background: rgba(255, 255, 255, 0.08);
       border: 1px solid var(--border-subtle);
       color: #f8fafc;
-      padding: 0.45rem 0.75rem;
+      padding: 0.42rem 0.72rem;
       border-radius: 9px;
-      font-size: 0.82rem;
-      font-weight: 600;
+      font-size: 0.8rem;
+      font-weight: 700;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       gap: 0.35rem;
       min-height: 36px;
-      transition: background 0.2s ease;
+      white-space: nowrap;
+      transition: all 0.2s ease;
     }
 
     .icon-btn:hover {
       background: rgba(255, 255, 255, 0.16);
+    }
+
+    .conclude-btn {
+      background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+      color: #090d16;
+      border: 1px solid #fde68a;
+      box-shadow: 0 3px 14px rgba(245, 158, 11, 0.4);
+    }
+
+    .conclude-btn:hover {
+      background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+      transform: translateY(-1px);
     }
 
     /* Main Workspace Layout */
@@ -179,7 +190,7 @@
 
     .workspace.split-mode {
       display: grid;
-      grid-template-columns: 1.2fr 1fr;
+      grid-template-columns: 1.25fr 1fr;
       align-items: start;
     }
 
@@ -206,22 +217,29 @@
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 0.6rem;
-      padding: 0.65rem 1rem;
+      gap: 0.55rem;
+      padding: 0.6rem 1rem;
       background: linear-gradient(90deg, #0f172a 0%, #1e293b 50%, #0f172a 100%);
       border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .filter-cluster {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
     }
 
     .live-badge {
       display: inline-flex;
       align-items: center;
-      gap: 0.45rem;
+      gap: 0.42rem;
       background: rgba(220, 38, 38, 0.18);
       border: 1px solid rgba(239, 68, 68, 0.45);
       color: #fca5a5;
-      padding: 0.25rem 0.65rem;
+      padding: 0.25rem 0.62rem;
       border-radius: 999px;
-      font-size: 0.75rem;
+      font-size: 0.72rem;
       font-weight: 800;
       letter-spacing: 0.08em;
       text-transform: uppercase;
@@ -244,7 +262,7 @@
     .category-pills {
       display: flex;
       align-items: center;
-      gap: 0.4rem;
+      gap: 0.35rem;
       overflow-x: auto;
       scrollbar-width: none;
       max-width: 100%;
@@ -254,13 +272,13 @@
       display: none;
     }
 
-    .cat-pill {
+    .cat-pill, .gen-pill {
       background: rgba(255, 255, 255, 0.07);
       border: 1px solid rgba(255, 255, 255, 0.12);
       color: #cbd5e1;
-      padding: 0.3rem 0.7rem;
+      padding: 0.28rem 0.65rem;
       border-radius: 999px;
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       font-weight: 700;
       cursor: pointer;
       white-space: nowrap;
@@ -273,13 +291,19 @@
       border-color: #fbbf24;
     }
 
+    .gen-pill.active {
+      background: #38bdf8;
+      color: #090d16;
+      border-color: #38bdf8;
+    }
+
     .points-legend {
-      font-size: 0.76rem;
+      font-size: 0.75rem;
       color: #cbd5e1;
       font-weight: 600;
       display: flex;
       align-items: center;
-      gap: 0.6rem;
+      gap: 0.55rem;
       white-space: nowrap;
     }
 
@@ -288,10 +312,9 @@
       display: grid;
       grid-template-columns: repeat(4, 1fr);
       flex: 1;
-      min-height: 360px;
+      min-height: 365px;
     }
 
-    /* Mobile & Small Screens: 2x2 unified quadrant so all 4 houses stay visible together */
     @media (max-width: 960px) {
       .houses-unified-grid {
         grid-template-columns: repeat(2, 1fr);
@@ -304,7 +327,7 @@
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      padding: clamp(0.85rem, 1.8vw, 1.5rem);
+      padding: clamp(0.85rem, 1.8vw, 1.45rem);
       color: #ffffff;
       transition: transform 0.25s ease, box-shadow 0.25s ease;
       overflow: hidden;
@@ -316,6 +339,57 @@
       inset: 0;
       background: radial-gradient(circle at top right, rgba(255, 255, 255, 0.22), transparent 65%);
       pointer-events: none;
+    }
+
+    /* Winning House Animation */
+    .house-panel.winner-house {
+      z-index: 3;
+      box-shadow: inset 0 0 0 3px #fde047, 0 0 32px rgba(250, 204, 21, 0.45);
+      animation: winnerAura 2.6s ease-in-out infinite;
+    }
+
+    .house-panel.winner-house::after {
+      content: "";
+      position: absolute;
+      top: -50%;
+      left: -120%;
+      width: 75%;
+      height: 200%;
+      background: linear-gradient(
+        115deg,
+        transparent 0%,
+        rgba(255, 255, 255, 0.06) 35%,
+        rgba(255, 255, 255, 0.36) 50%,
+        rgba(255, 255, 255, 0.06) 65%,
+        transparent 100%
+      );
+      transform: rotate(18deg);
+      animation: championSweep 3.8s ease-in-out infinite;
+      pointer-events: none;
+    }
+
+    @keyframes winnerAura {
+      0%, 100% {
+        box-shadow: inset 0 0 0 3px #fde047, 0 0 22px rgba(250, 204, 21, 0.35);
+      }
+      50% {
+        box-shadow: inset 0 0 0 4px #ffffff, 0 0 42px rgba(253, 224, 71, 0.75);
+      }
+    }
+
+    @keyframes championSweep {
+      0% { left: -120%; }
+      45%, 100% { left: 165%; }
+    }
+
+    .crown-float {
+      display: inline-block;
+      animation: crownBob 1.8s ease-in-out infinite;
+    }
+
+    @keyframes crownBob {
+      0%, 100% { transform: translateY(0) rotate(-4deg); }
+      50% { transform: translateY(-3px) rotate(5deg); }
     }
 
     .house-panel.red {
@@ -348,8 +422,7 @@
     }
 
     .house-panel.yellow .house-subtext,
-    .house-panel.yellow .stat-chip,
-    .house-panel.yellow .cat-mini-row {
+    .house-panel.yellow .stat-chip {
       color: #0f172a;
     }
 
@@ -368,7 +441,7 @@
     }
 
     .house-name {
-      font-size: clamp(1.1rem, 2vw, 1.75rem);
+      font-size: clamp(1.08rem, 2vw, 1.72rem);
       font-weight: 900;
       letter-spacing: 0.04em;
       text-transform: uppercase;
@@ -376,16 +449,16 @@
     }
 
     .house-subtext {
-      font-size: clamp(0.68rem, 1vw, 0.8rem);
+      font-size: clamp(0.66rem, 0.95vw, 0.78rem);
       opacity: 0.88;
       font-weight: 600;
       margin-top: 2px;
     }
 
     .rank-badge {
-      padding: 0.25rem 0.6rem;
+      padding: 0.24rem 0.58rem;
       border-radius: 999px;
-      font-size: clamp(0.68rem, 0.95vw, 0.82rem);
+      font-size: clamp(0.66rem, 0.92vw, 0.8rem);
       font-weight: 900;
       letter-spacing: 0.05em;
       text-transform: uppercase;
@@ -400,18 +473,18 @@
       background: linear-gradient(135deg, #fef08a 0%, #f59e0b 100%);
       color: #090d16;
       border-color: #ffffff;
-      box-shadow: 0 4px 15px rgba(245, 158, 11, 0.55);
+      box-shadow: 0 4px 15px rgba(245, 158, 11, 0.6);
     }
 
     .score-center {
       text-align: center;
-      margin: clamp(0.6rem, 1.8vh, 1.4rem) 0;
+      margin: clamp(0.55rem, 1.6vh, 1.3rem) 0;
       position: relative;
       z-index: 1;
     }
 
     .score-number {
-      font-size: clamp(2.8rem, 6.2vw, 6.5rem);
+      font-size: clamp(2.8rem, 6.2vw, 6.4rem);
       font-weight: 950;
       line-height: 0.95;
       letter-spacing: -0.03em;
@@ -425,22 +498,22 @@
     }
 
     .score-bump {
-      transform: scale(1.12);
+      transform: scale(1.14);
     }
 
     .score-label {
-      font-size: clamp(0.7rem, 0.95vw, 0.85rem);
+      font-size: clamp(0.68rem, 0.92vw, 0.82rem);
       font-weight: 800;
       letter-spacing: 0.14em;
       text-transform: uppercase;
-      opacity: 0.88;
-      margin-top: 0.35rem;
+      opacity: 0.9;
+      margin-top: 0.32rem;
     }
 
     .house-bottom-stats {
       display: flex;
       flex-direction: column;
-      gap: 0.45rem;
+      gap: 0.42rem;
       position: relative;
       z-index: 1;
     }
@@ -455,9 +528,9 @@
       background: rgba(0, 0, 0, 0.24);
       border: 1px solid rgba(255, 255, 255, 0.18);
       border-radius: 9px;
-      padding: 0.32rem 0.4rem;
+      padding: 0.3rem 0.38rem;
       text-align: center;
-      font-size: clamp(0.7rem, 0.9vw, 0.82rem);
+      font-size: clamp(0.68rem, 0.88vw, 0.8rem);
       font-weight: 800;
     }
 
@@ -468,8 +541,8 @@
       background: rgba(0, 0, 0, 0.28);
       border: 1px solid rgba(255, 255, 255, 0.2);
       border-radius: 9px;
-      padding: 0.35rem 0.6rem;
-      font-size: clamp(0.72rem, 0.9vw, 0.82rem);
+      padding: 0.32rem 0.58rem;
+      font-size: clamp(0.7rem, 0.88vw, 0.8rem);
       font-weight: 700;
     }
 
@@ -482,10 +555,10 @@
       display: flex;
       justify-content: space-between;
       gap: 0.25rem;
-      font-size: clamp(0.66rem, 0.82vw, 0.76rem);
+      font-size: clamp(0.65rem, 0.8vw, 0.75rem);
       font-weight: 700;
-      opacity: 0.92;
-      padding-top: 0.2rem;
+      opacity: 0.94;
+      padding-top: 0.15rem;
     }
 
     /* Marquee Ticker at Bottom of Template */
@@ -501,15 +574,15 @@
     .marquee-label {
       background: #dc2626;
       color: #ffffff;
-      font-size: 0.75rem;
+      font-size: 0.74rem;
       font-weight: 900;
       letter-spacing: 0.08em;
       text-transform: uppercase;
-      padding: 0 0.9rem;
+      padding: 0 0.85rem;
       height: 100%;
       display: flex;
       align-items: center;
-      gap: 0.4rem;
+      gap: 0.38rem;
       flex-shrink: 0;
       z-index: 2;
     }
@@ -528,7 +601,7 @@
       align-items: center;
       white-space: nowrap;
       will-change: transform;
-      animation: marqueeScroll 32s linear infinite;
+      animation: marqueeScroll 34s linear infinite;
     }
 
     .marquee-bar:hover .marquee-track,
@@ -545,8 +618,8 @@
       display: inline-flex;
       align-items: center;
       gap: 0.45rem;
-      padding: 0 1.5rem;
-      font-size: 0.84rem;
+      padding: 0 1.4rem;
+      font-size: 0.83rem;
       font-weight: 600;
       color: #e2e8f0;
     }
@@ -563,7 +636,7 @@
       color: #cbd5e1;
       height: 100%;
       padding: 0 0.75rem;
-      font-size: 0.75rem;
+      font-size: 0.74rem;
       font-weight: 700;
       cursor: pointer;
       flex-shrink: 0;
@@ -574,8 +647,8 @@
       color: #ffffff;
     }
 
-    /* Scorer & Event Management Panel */
-    .scorer-panel {
+    /* Top Scorer House-Wise (Boys & Girls by Age Category) Section */
+    .leaders-section {
       display: flex;
       flex-direction: column;
       gap: 1rem;
@@ -608,13 +681,120 @@
       gap: 0.45rem;
     }
 
-    .form-grid {
+    .leaders-grid {
       display: grid;
-      grid-template-columns: repeat(2, 1fr);
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.9rem;
+    }
+
+    @media (max-width: 1024px) {
+      .leaders-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .cat-leader-card {
+      background: #0b1120;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 14px;
+      padding: 0.9rem;
+      display: flex;
+      flex-direction: column;
       gap: 0.75rem;
     }
 
-    @media (max-width: 600px) {
+    .cat-leader-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.95rem;
+      font-weight: 900;
+      color: #fbbf24;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .gender-split-cards {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.6rem;
+    }
+
+    @media (max-width: 480px) {
+      .gender-split-cards {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .gender-winner-box {
+      border-radius: 12px;
+      padding: 0.72rem;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .gender-winner-box.red { background: linear-gradient(145deg, rgba(220, 38, 38, 0.45), rgba(127, 29, 29, 0.75)); }
+    .gender-winner-box.blue { background: linear-gradient(145deg, rgba(37, 99, 235, 0.45), rgba(30, 58, 138, 0.75)); }
+    .gender-winner-box.green { background: linear-gradient(145deg, rgba(22, 163, 74, 0.45), rgba(20, 83, 45, 0.75)); }
+    .gender-winner-box.yellow { background: linear-gradient(145deg, rgba(234, 179, 8, 0.45), rgba(113, 63, 18, 0.75)); }
+    .gender-winner-box.none { background: rgba(255, 255, 255, 0.04); }
+
+    .gw-label {
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #e2e8f0;
+    }
+
+    .gw-house {
+      font-size: 1.05rem;
+      font-weight: 900;
+      color: #ffffff;
+    }
+
+    .gw-pts {
+      font-size: 0.85rem;
+      font-weight: 800;
+      color: #fde047;
+    }
+
+    .mini-bars {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      margin-top: 0.25rem;
+      padding-top: 0.4rem;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .mini-bar-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #e2e8f0;
+    }
+
+    /* Scorer & Event Management Panel */
+    .scorer-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.75rem;
+    }
+
+    @media (max-width: 680px) {
       .form-grid {
         grid-template-columns: 1fr;
       }
@@ -644,8 +824,8 @@
       border: 1px solid rgba(255, 255, 255, 0.16);
       border-radius: 10px;
       color: #ffffff;
-      padding: 0.55rem 0.75rem;
-      font-size: 16px; /* Prevents iOS auto-zoom */
+      padding: 0.52rem 0.75rem;
+      font-size: 16px;
       min-height: 42px;
       width: 100%;
       outline: none;
@@ -670,11 +850,6 @@
       align-items: center;
       justify-content: center;
       gap: 0.4rem;
-      transition: transform 0.15s ease, box-shadow 0.15s ease;
-    }
-
-    .btn-primary:hover {
-      box-shadow: 0 6px 18px rgba(37, 99, 235, 0.45);
     }
 
     .btn-secondary {
@@ -682,8 +857,8 @@
       color: #f8fafc;
       border: 1px solid rgba(255, 255, 255, 0.14);
       border-radius: 10px;
-      padding: 0.55rem 0.85rem;
-      font-size: 0.82rem;
+      padding: 0.5rem 0.82rem;
+      font-size: 0.8rem;
       font-weight: 700;
       cursor: pointer;
       min-height: 40px;
@@ -698,8 +873,8 @@
       color: #fca5a5;
       border: 1px solid rgba(239, 68, 68, 0.35);
       border-radius: 10px;
-      padding: 0.55rem 0.85rem;
-      font-size: 0.82rem;
+      padding: 0.5rem 0.82rem;
+      font-size: 0.8rem;
       font-weight: 700;
       cursor: pointer;
       min-height: 40px;
@@ -771,7 +946,7 @@
       display: flex;
       flex-direction: column;
       gap: 0.55rem;
-      max-height: 430px;
+      max-height: 450px;
       overflow-y: auto;
       padding-right: 0.2rem;
     }
@@ -791,9 +966,16 @@
     .event-meta {
       display: flex;
       flex-direction: column;
-      gap: 0.2rem;
-      min-width: 180px;
+      gap: 0.25rem;
+      min-width: 190px;
       flex: 1;
+    }
+
+    .tag-row {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      flex-wrap: wrap;
     }
 
     .event-title {
@@ -804,15 +986,27 @@
 
     .cat-tag {
       display: inline-block;
-      font-size: 0.7rem;
+      font-size: 0.68rem;
       font-weight: 800;
       padding: 0.15rem 0.5rem;
       border-radius: 6px;
       background: rgba(59, 130, 246, 0.2);
       color: #93c5fd;
-      width: fit-content;
       text-transform: uppercase;
     }
+
+    .gen-tag {
+      display: inline-block;
+      font-size: 0.68rem;
+      font-weight: 800;
+      padding: 0.15rem 0.5rem;
+      border-radius: 6px;
+      text-transform: uppercase;
+    }
+
+    .gen-tag.Boys { background: rgba(14, 165, 233, 0.22); color: #7dd3fc; }
+    .gen-tag.Girls { background: rgba(236, 72, 153, 0.22); color: #f9a8d4; }
+    .gen-tag.Open { background: rgba(245, 158, 11, 0.22); color: #fcd34d; }
 
     .podium-selects {
       display: grid;
@@ -852,6 +1046,204 @@
       display: none !important;
     }
 
+    /* Pictorial Top 3 Podium Overlay (Conclude Sports Day Modal) */
+    .podium-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: radial-gradient(circle at top, rgba(17, 24, 39, 0.96) 0%, rgba(5, 8, 17, 0.98) 100%);
+      backdrop-filter: blur(14px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: clamp(0.85rem, 2.5vw, 1.75rem);
+      overflow-y: auto;
+      animation: fadeInScale 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes fadeInScale {
+      from { opacity: 0; transform: scale(0.96); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    .podium-header {
+      text-align: center;
+      max-width: 820px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    .podium-crest {
+      width: 64px;
+      height: 64px;
+      border-radius: 16px;
+      background: #ffffff;
+      padding: 4px;
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.6);
+    }
+
+    .podium-crest img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .podium-header h2 {
+      font-size: clamp(1.3rem, 3.2vw, 2.3rem);
+      font-weight: 950;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      background: linear-gradient(90deg, #fef08a, #fbbf24, #f59e0b);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .podium-header p {
+      font-size: clamp(0.8rem, 1.3vw, 0.98rem);
+      color: #cbd5e1;
+      font-weight: 600;
+    }
+
+    /* Pictorial Podium Stage */
+    .podium-stage {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr 1fr;
+      align-items: end;
+      gap: clamp(0.65rem, 2vw, 1.4rem);
+      width: 100%;
+      max-width: 1120px;
+      margin: 1rem 0;
+    }
+
+    @media (max-width: 760px) {
+      .podium-stage {
+        grid-template-columns: 1fr;
+        align-items: stretch;
+      }
+      .podium-col.place-1 { order: 1; }
+      .podium-col.place-2 { order: 2; }
+      .podium-col.place-3 { order: 3; }
+    }
+
+    .podium-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      animation: riseUp 0.65s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    }
+
+    .podium-col.place-1 { animation-delay: 0.15s; }
+    .podium-col.place-2 { animation-delay: 0.3s; }
+    .podium-col.place-3 { animation-delay: 0.45s; }
+
+    @keyframes riseUp {
+      from { opacity: 0; transform: translateY(36px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .pictorial-card {
+      width: 100%;
+      border-radius: 18px 18px 0 0;
+      padding: 1.1rem 0.9rem;
+      position: relative;
+      overflow: hidden;
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      border-bottom: none;
+      box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.45);
+    }
+
+    .pictorial-card.red { background: linear-gradient(165deg, #ef4444, #991b1b); color: #fff; }
+    .pictorial-card.blue { background: linear-gradient(165deg, #3b82f6, #1e3a8a); color: #fff; }
+    .pictorial-card.green { background: linear-gradient(165deg, #22c55e, #14532d); color: #fff; }
+    .pictorial-card.yellow { background: linear-gradient(165deg, #facc15, #a16207); color: #090d16; }
+
+    .pictorial-card.champion-glow {
+      border-color: #fde047;
+      box-shadow: 0 0 40px rgba(250, 204, 21, 0.55);
+    }
+
+    .trophy-graphic {
+      width: 82px;
+      height: 82px;
+      margin: 0 auto 0.45rem auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .podium-house-title {
+      font-size: clamp(1.15rem, 2vw, 1.55rem);
+      font-weight: 950;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .podium-pts {
+      font-size: clamp(2rem, 3.6vw, 3rem);
+      font-weight: 950;
+      line-height: 1.05;
+      margin: 0.3rem 0;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .podium-medals {
+      font-size: 0.8rem;
+      font-weight: 800;
+      opacity: 0.92;
+    }
+
+    .pedestal-step {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-weight: 950;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      border-radius: 0 0 14px 14px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .pedestal-step.step-1 {
+      height: 115px;
+      background: linear-gradient(180deg, #fbbf24 0%, #b45309 100%);
+      color: #090d16;
+      font-size: 1.35rem;
+    }
+
+    .pedestal-step.step-2 {
+      height: 85px;
+      background: linear-gradient(180deg, #e2e8f0 0%, #64748b 100%);
+      color: #090d16;
+      font-size: 1.15rem;
+    }
+
+    .pedestal-step.step-3 {
+      height: 65px;
+      background: linear-gradient(180deg, #f59e0b 0%, #78350f 100%);
+      color: #ffffff;
+      font-size: 1.05rem;
+    }
+
+    @media (max-width: 760px) {
+      .pedestal-step.step-1, .pedestal-step.step-2, .pedestal-step.step-3 {
+        height: 48px;
+      }
+    }
+
+    .podium-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.75rem;
+      margin-top: 0.5rem;
+    }
+
     /* Footer Attribution */
     .app-footer {
       text-align: center;
@@ -871,6 +1263,9 @@
 </head>
 <body>
 
+  <!-- Confetti Canvas -->
+  <canvas id="confettiCanvas"></canvas>
+
   <!-- Header -->
   <header class="app-header">
     <div class="brand-block">
@@ -886,10 +1281,13 @@
     <div class="header-controls">
       <div class="view-switcher" role="tablist" aria-label="Display Mode">
         <button class="view-btn active" data-view="scoreboard" onclick="setView('scoreboard')">Live Scoreboard</button>
+        <button class="view-btn" data-view="leaders" onclick="setView('leaders')">Boys &amp; Girls Leaders</button>
         <button class="view-btn" data-view="split" onclick="setView('split')">Split View</button>
         <button class="view-btn" data-view="scorer" onclick="setView('scorer')">Scorer Panel</button>
       </div>
-      <button class="icon-btn" onclick="toggleFullscreen()" title="Toggle Fullscreen">⛶ Fullscreen</button>
+      <button class="icon-btn" onclick="launchConfetti(90)" title="Celebrate Leading House">🎉 Celebrate Winner</button>
+      <button class="icon-btn conclude-btn" onclick="openConcludePodium()" title="Conclude Sports Day &amp; Show Top 3 Pictorial Podium">🏆 Conclude Meet</button>
+      <button class="icon-btn" onclick="toggleFullscreen()" title="Toggle Fullscreen">⛶</button>
     </div>
   </header>
 
@@ -899,19 +1297,27 @@
     <!-- Unified 4-House Live Scoreboard Template -->
     <section id="scoreboardSection" class="scoreboard-shell" aria-label="Live House Scoreboard">
       <div class="scoreboard-topbar">
-        <div class="live-badge"><span class="live-dot"></span> LIVE STANDINGS</div>
+        <div class="filter-cluster">
+          <div class="live-badge"><span class="live-dot"></span> LIVE</div>
 
-        <div class="category-pills" id="categoryFilters">
-          <button class="cat-pill active" data-cat="ALL" onclick="setCategoryFilter('ALL')">All Categories</button>
-          <button class="cat-pill" data-cat="Sub Junior" onclick="setCategoryFilter('Sub Junior')">Sub Junior</button>
-          <button class="cat-pill" data-cat="Junior" onclick="setCategoryFilter('Junior')">Junior</button>
-          <button class="cat-pill" data-cat="Senior" onclick="setCategoryFilter('Senior')">Senior</button>
+          <div class="category-pills" id="categoryFilters">
+            <button class="cat-pill active" data-cat="ALL" onclick="setCategoryFilter('ALL')">All Ages</button>
+            <button class="cat-pill" data-cat="Sub Junior" onclick="setCategoryFilter('Sub Junior')">Sub Junior</button>
+            <button class="cat-pill" data-cat="Junior" onclick="setCategoryFilter('Junior')">Junior</button>
+            <button class="cat-pill" data-cat="Senior" onclick="setCategoryFilter('Senior')">Senior</button>
+          </div>
+
+          <div class="category-pills" id="genderFilters">
+            <button class="gen-pill active" data-gen="ALL" onclick="setGenderFilter('ALL')">All</button>
+            <button class="gen-pill" data-gen="Boys" onclick="setGenderFilter('Boys')">👦 Boys</button>
+            <button class="gen-pill" data-gen="Girls" onclick="setGenderFilter('Girls')">👧 Girls</button>
+          </div>
         </div>
 
         <div class="points-legend">
-          <span>🥇 1st: <strong>5 pts</strong></span>
-          <span>🥈 2nd: <strong>3 pts</strong></span>
-          <span>🥉 3rd: <strong>1 pt</strong></span>
+          <span>🥇 1st: <strong>5</strong></span>
+          <span>🥈 2nd: <strong>3</strong></span>
+          <span>🥉 3rd: <strong>1</strong></span>
         </div>
       </div>
 
@@ -928,6 +1334,17 @@
       </div>
     </section>
 
+    <!-- House-Wise Top Scorers (Boys & Girls by Age Category) -->
+    <section id="leadersSection" class="leaders-section">
+      <div class="card-box">
+        <div class="card-header">
+          <h2>🏅 Top Scorer House-Wise — Boys &amp; Girls (Age-Wise Categories)</h2>
+          <span style="font-size:0.78rem; color:#94a3b8;">Auto-calculated from category &amp; gender event points</span>
+        </div>
+        <div class="leaders-grid" id="leadersGrid"></div>
+      </div>
+    </section>
+
     <!-- Scorer & Event Administration Panel -->
     <section id="scorerSection" class="scorer-panel hidden" aria-label="Event Scoring Panel">
 
@@ -935,7 +1352,7 @@
       <div class="card-box">
         <div class="card-header">
           <h2>🛡️ House Discipline Points (Max 10 pts)</h2>
-          <span style="font-size:0.76rem; color:#94a3b8;">Added to Grand Total (All Categories)</span>
+          <span style="font-size:0.76rem; color:#94a3b8;">Added to Grand Total (All Ages &amp; All Genders)</span>
         </div>
         <div class="discipline-grid" id="disciplineGrid"></div>
       </div>
@@ -959,11 +1376,19 @@
             <input type="text" id="newEventName" placeholder="e.g., 100m Sprint (Boys)" required />
           </div>
           <div class="field-group">
-            <label for="newEventCategory">Category</label>
+            <label for="newEventCategory">Age Category</label>
             <select id="newEventCategory">
               <option value="Sub Junior">Sub Junior</option>
               <option value="Junior">Junior</option>
               <option value="Senior">Senior</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label for="newEventGender">Division (Boys / Girls)</label>
+            <select id="newEventGender">
+              <option value="Boys">Boys</option>
+              <option value="Girls">Girls</option>
+              <option value="Open">Open / Mixed</option>
             </select>
           </div>
           <div class="field-group full">
@@ -975,7 +1400,7 @@
       <!-- Event Results Entry -->
       <div class="card-box">
         <div class="card-header">
-          <h2>🏅 Event Results & Live Scoring (<span id="eventCount">0</span>)</h2>
+          <h2>📋 Event Results &amp; Live Scoring (<span id="eventCount">0</span>)</h2>
           <div class="toolbar-actions">
             <button class="btn-secondary" onclick="exportResultsCSV()">📤 Export Results</button>
             <button class="btn-danger" onclick="clearAllScores()">Clear Scores</button>
@@ -989,6 +1414,25 @@
 
   </main>
 
+  <!-- Pictorial Top 3 Houses Modal (Conclude Sports Day Event) -->
+  <div id="podiumModal" class="podium-overlay hidden" role="dialog" aria-modal="true" aria-label="Annual Sports Meet Champions Podium">
+    <div class="podium-header">
+      <div class="podium-crest">
+        <img src="data:image/jpeg;base64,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" alt="Caesar School Crest" onerror="this.src='logo.png'" />
+      </div>
+      <h2>Caesar School Annual Sports Meet — Final Podium</h2>
+      <p>Official Top 3 Champion Houses • Sapiens Homo Dominator Et Astris</p>
+    </div>
+
+    <div class="podium-stage" id="podiumStage"></div>
+
+    <div class="podium-actions">
+      <button class="btn-primary" onclick="launchConfetti(140)">🎉 Shower Confetti</button>
+      <button class="btn-secondary" onclick="exportResultsCSV()">📤 Download Official Standings CSV</button>
+      <button class="btn-secondary" onclick="closeConcludePodium()">✕ Return to Scoreboard</button>
+    </div>
+  </div>
+
   <!-- Attribution Footer -->
   <footer class="app-footer">
     Concept Designed and Developed by <span>Ambik Mojumder</span>
@@ -996,27 +1440,30 @@
 
   <script>
     const HOUSES = [
-      { id: 'red', name: 'Red House', short: 'RED', motto: 'Courage & Passion' },
-      { id: 'blue', name: 'Blue House', short: 'BLUE', motto: 'Wisdom & Loyalty' },
-      { id: 'green', name: 'Green House', short: 'GREEN', motto: 'Harmony & Growth' },
-      { id: 'yellow', name: 'Yellow House', short: 'YELLOW', motto: 'Energy & Excellence' }
+      { id: 'red', name: 'Red House', short: 'RED', motto: 'Courage & Passion', hex: '#ef4444' },
+      { id: 'blue', name: 'Blue House', short: 'BLUE', motto: 'Wisdom & Loyalty', hex: '#3b82f6' },
+      { id: 'green', name: 'Green House', short: 'GREEN', motto: 'Harmony & Growth', hex: '#22c55e' },
+      { id: 'yellow', name: 'Yellow House', short: 'YELLOW', motto: 'Energy & Excellence', hex: '#eab308' }
     ];
 
-    const STORAGE_KEY = 'caesar_sports_scoreboard_v1';
+    const CATEGORIES = ['Sub Junior', 'Junior', 'Senior'];
+    const STORAGE_KEY = 'caesar_sports_scoreboard_v2';
 
     const DEFAULT_STATE = {
       events: [
-        { id: 'ev-1', name: '100m Sprint (Boys)', category: 'Sub Junior', first: 'red', second: 'blue', third: 'yellow' },
-        { id: 'ev-2', name: '100m Sprint (Girls)', category: 'Sub Junior', first: 'green', second: 'red', third: 'blue' },
-        { id: 'ev-3', name: 'Obstacle Race', category: 'Sub Junior', first: '', second: '', third: '' },
-        { id: 'ev-4', name: '200m Race (Boys)', category: 'Junior', first: 'blue', second: 'yellow', third: 'green' },
-        { id: 'ev-5', name: 'Hurdle Race', category: 'Junior', first: '', second: '', third: '' },
-        { id: 'ev-6', name: 'Long Jump (Girls)', category: 'Junior', first: 'yellow', second: 'green', third: 'red' },
-        { id: 'ev-7', name: 'Maize Drill', category: 'Junior', first: '', second: '', third: '' },
-        { id: 'ev-8', name: '400m Relay (Boys)', category: 'Senior', first: 'red', second: 'green', third: 'blue' },
-        { id: 'ev-9', name: 'Shot Put (Senior)', category: 'Senior', first: '', second: '', third: '' },
-        { id: 'ev-10', name: 'House Drill', category: 'Senior', first: '', second: '', third: '' },
-        { id: 'ev-11', name: 'Pyramids', category: 'Senior', first: '', second: '', third: '' }
+        { id: 'ev-1', name: '100m Sprint (Boys)', category: 'Sub Junior', gender: 'Boys', first: 'red', second: 'blue', third: 'yellow' },
+        { id: 'ev-2', name: '100m Sprint (Girls)', category: 'Sub Junior', gender: 'Girls', first: 'green', second: 'red', third: 'blue' },
+        { id: 'ev-3', name: 'Obstacle Race (Boys)', category: 'Sub Junior', gender: 'Boys', first: 'blue', second: 'red', third: 'green' },
+        { id: 'ev-4', name: 'Obstacle Race (Girls)', category: 'Sub Junior', gender: 'Girls', first: 'yellow', second: 'green', third: 'red' },
+        { id: 'ev-5', name: '200m Race (Boys)', category: 'Junior', gender: 'Boys', first: 'blue', second: 'yellow', third: 'green' },
+        { id: 'ev-6', name: 'Hurdle Race (Boys)', category: 'Junior', gender: 'Boys', first: 'red', second: 'green', third: 'blue' },
+        { id: 'ev-7', name: 'Long Jump (Girls)', category: 'Junior', gender: 'Girls', first: 'yellow', second: 'green', third: 'red' },
+        { id: 'ev-8', name: 'Maize Drill', category: 'Junior', gender: 'Open', first: '', second: '', third: '' },
+        { id: 'ev-9', name: '400m Relay (Boys)', category: 'Senior', gender: 'Boys', first: 'red', second: 'green', third: 'blue' },
+        { id: 'ev-10', name: 'High Jump (Girls)', category: 'Senior', gender: 'Girls', first: 'green', second: 'yellow', third: 'blue' },
+        { id: 'ev-11', name: 'Shot Put (Boys)', category: 'Senior', gender: 'Boys', first: '', second: '', third: '' },
+        { id: 'ev-12', name: 'House Drill', category: 'Senior', gender: 'Open', first: '', second: '', third: '' },
+        { id: 'ev-13', name: 'Pyramids', category: 'Senior', gender: 'Open', first: '', second: '', third: '' }
       ],
       discipline: {
         red: { points: 8, note: 'March Past & Track Discipline' },
@@ -1028,8 +1475,17 @@
 
     let state = loadState();
     let activeCategory = 'ALL';
+    let activeGender = 'ALL';
     let currentView = 'scoreboard';
     let previousTotals = { red: 0, blue: 0, green: 0, yellow: 0 };
+    let lastLeaderId = null;
+
+    function inferGenderFromName(name) {
+      const lower = String(name || '').toLowerCase();
+      if (lower.includes('girl')) return 'Girls';
+      if (lower.includes('boy')) return 'Boys';
+      return 'Open';
+    }
 
     function loadState() {
       try {
@@ -1037,6 +1493,10 @@
         if (saved) {
           const parsed = JSON.parse(saved);
           if (parsed && Array.isArray(parsed.events) && parsed.discipline) {
+            parsed.events = parsed.events.map(ev => ({
+              ...ev,
+              gender: ev.gender || inferGenderFromName(ev.name)
+            }));
             return parsed;
           }
         }
@@ -1054,13 +1514,15 @@
       }
     }
 
-    function computeStandings() {
+    function computeStandings(catFilter = activeCategory, genFilter = activeGender) {
       const stats = {};
       HOUSES.forEach(h => {
         stats[h.id] = {
           id: h.id,
           name: h.name,
+          short: h.short,
           motto: h.motto,
+          hex: h.hex,
           eventPoints: 0,
           disciplinePoints: Math.min(10, Math.max(0, Number(state.discipline[h.id]?.points || 0))),
           total: 0,
@@ -1072,7 +1534,9 @@
       });
 
       state.events.forEach(ev => {
-        if (activeCategory !== 'ALL' && ev.category !== activeCategory) return;
+        const evGender = ev.gender || inferGenderFromName(ev.name);
+        if (catFilter !== 'ALL' && ev.category !== catFilter) return;
+        if (genFilter !== 'ALL' && evGender !== genFilter) return;
 
         if (ev.first && stats[ev.first]) {
           stats[ev.first].eventPoints += 5;
@@ -1091,12 +1555,12 @@
         }
       });
 
+      const includeDiscipline = (catFilter === 'ALL' && genFilter === 'ALL');
       HOUSES.forEach(h => {
-        const disc = activeCategory === 'ALL' ? stats[h.id].disciplinePoints : 0;
+        const disc = includeDiscipline ? stats[h.id].disciplinePoints : 0;
         stats[h.id].total = stats[h.id].eventPoints + disc;
       });
 
-      // Determine ranks (dense ranking on ties)
       const sorted = Object.values(stats).sort((a, b) =>
         b.total - a.total || b.gold - a.gold || b.silver - a.silver || b.bronze - a.bronze
       );
@@ -1109,11 +1573,12 @@
         item.rank = currentRank;
       });
 
-      return stats;
+      return { stats, sorted, includeDiscipline };
     }
 
-    function formatRankLabel(rank) {
-      if (rank === 1) return '👑 1ST PLACE';
+    function formatRankLabel(rank, hasPoints) {
+      if (rank === 1 && hasPoints) return '<span class="crown-float">👑</span> 1ST PLACE';
+      if (rank === 1) return '1ST PLACE';
       if (rank === 2) return '2ND PLACE';
       if (rank === 3) return '3RD PLACE';
       return '4TH PLACE';
@@ -1121,27 +1586,40 @@
 
     function renderScoreboard() {
       const grid = document.getElementById('housesGrid');
-      const stats = computeStandings();
+      const { stats, sorted, includeDiscipline } = computeStandings();
+
+      const topHouse = sorted[0];
+      if (topHouse && topHouse.total > 0 && lastLeaderId && lastLeaderId !== topHouse.id) {
+        launchConfetti(65);
+      }
+      if (topHouse && topHouse.total > 0) {
+        lastLeaderId = topHouse.id;
+      }
+
+      const scopeParts = [];
+      if (activeCategory !== 'ALL') scopeParts.push(activeCategory);
+      if (activeGender !== 'ALL') scopeParts.push(activeGender);
+      const scoreCaption = scopeParts.length ? scopeParts.join(' • ') + ' PTS' : 'TOTAL POINTS';
 
       grid.innerHTML = HOUSES.map(h => {
         const s = stats[h.id];
-        const isFirst = s.rank === 1 && s.total > 0;
+        const isWinner = s.rank === 1 && s.total > 0;
         const bumped = previousTotals[h.id] !== s.total ? 'score-bump' : '';
         previousTotals[h.id] = s.total;
 
         return `
-          <article class="house-panel ${h.id}">
+          <article class="house-panel ${h.id} ${isWinner ? 'winner-house' : ''}">
             <div class="house-top-row">
               <div>
                 <div class="house-name">${h.name}</div>
                 <div class="house-subtext">${h.motto}</div>
               </div>
-              <span class="rank-badge ${isFirst ? 'rank-1' : ''}">${formatRankLabel(s.rank)}</span>
+              <span class="rank-badge ${isWinner ? 'rank-1' : ''}">${formatRankLabel(s.rank, s.total > 0)}</span>
             </div>
 
             <div class="score-center">
               <div class="score-number ${bumped}" id="score-${h.id}">${s.total}</div>
-              <div class="score-label">${activeCategory === 'ALL' ? 'TOTAL POINTS' : activeCategory + ' POINTS'}</div>
+              <div class="score-label">${scoreCaption}</div>
             </div>
 
             <div class="house-bottom-stats">
@@ -1150,7 +1628,7 @@
                 <div class="stat-chip">🥈 ${s.silver}</div>
                 <div class="stat-chip">🥉 ${s.bronze}</div>
               </div>
-              ${activeCategory === 'ALL' ? `
+              ${includeDiscipline ? `
                 <div class="discipline-pill">
                   <span>🛡️ Discipline</span>
                   <span>${s.disciplinePoints} / 10 pts</span>
@@ -1173,6 +1651,79 @@
       renderMarquee(stats);
     }
 
+    function renderCategoryGenderLeaders() {
+      const grid = document.getElementById('leadersGrid');
+
+      const getLeaderFor = (cat, gen) => {
+        const scores = HOUSES.map(h => ({
+          id: h.id,
+          name: h.name,
+          short: h.short,
+          pts: 0,
+          gold: 0,
+          silver: 0,
+          bronze: 0
+        }));
+
+        const map = Object.fromEntries(scores.map(s => [s.id, s]));
+        state.events.forEach(ev => {
+          const evGen = ev.gender || inferGenderFromName(ev.name);
+          if (cat !== 'ALL' && ev.category !== cat) return;
+          if (evGen !== gen) return;
+
+          if (ev.first && map[ev.first]) { map[ev.first].pts += 5; map[ev.first].gold += 1; }
+          if (ev.second && map[ev.second]) { map[ev.second].pts += 3; map[ev.second].silver += 1; }
+          if (ev.third && map[ev.third]) { map[ev.third].pts += 1; map[ev.third].bronze += 1; }
+        });
+
+        scores.sort((a, b) => b.pts - a.pts || b.gold - a.gold || b.silver - a.silver);
+        const top = scores[0];
+        const tied = scores.filter(s => s.pts === top.pts && top.pts > 0);
+        return { top, tied, all: scores };
+      };
+
+      const renderGenderCard = (label, icon, data) => {
+        const hasWinner = data.top && data.top.pts > 0;
+        const boxClass = hasWinner ? data.top.id : 'none';
+        const titleText = !hasWinner
+          ? 'No points yet'
+          : (data.tied.length > 1 ? data.tied.map(t => t.short).join(' & ') + ' (Tie)' : data.top.name);
+
+        return `
+          <div class="gender-winner-box ${boxClass}">
+            <div class="gw-label">${icon} ${label}</div>
+            <div class="gw-house">${hasWinner ? '🏆 ' + titleText : titleText}</div>
+            <div class="gw-pts">${hasWinner ? data.top.pts + ' pts (🥇' + data.top.gold + ' 🥈' + data.top.silver + ' 🥉' + data.top.bronze + ')' : '0 pts'}</div>
+            <div class="mini-bars">
+              ${data.all.map(s => `
+                <div class="mini-bar-row">
+                  <span>${s.short}</span>
+                  <span>${s.pts} pts</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      };
+
+      grid.innerHTML = CATEGORIES.map(cat => {
+        const boys = getLeaderFor(cat, 'Boys');
+        const girls = getLeaderFor(cat, 'Girls');
+        return `
+          <div class="cat-leader-card">
+            <div class="cat-leader-title">
+              <span>🎯 ${cat} Category</span>
+              <span style="font-size:0.72rem; color:#94a3b8;">Age Group</span>
+            </div>
+            <div class="gender-split-cards">
+              ${renderGenderCard('Top House — Boys', '👦', boys)}
+              ${renderGenderCard('Top House — Girls', '👧', girls)}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
     function renderMarquee(stats) {
       const track = document.getElementById('marqueeTrack');
       const completed = state.events.filter(e => e.first || e.second || e.third);
@@ -1191,7 +1742,8 @@
           if (ev.first) parts.push(`🥇 1st: ${houseTitle(ev.first)} (+5)`);
           if (ev.second) parts.push(`🥈 2nd: ${houseTitle(ev.second)} (+3)`);
           if (ev.third) parts.push(`🥉 3rd: ${houseTitle(ev.third)} (+1)`);
-          items.push(`<strong>[${ev.category}] ${ev.name}</strong> — ${parts.join(' • ')}`);
+          const gLabel = ev.gender ? ` • ${ev.gender}` : '';
+          items.push(`<strong>[${ev.category}${gLabel}] ${ev.name}</strong> — ${parts.join(' • ')}`);
         });
       }
 
@@ -1202,7 +1754,6 @@
         <span class="marquee-item">${text} <span class="marquee-sep">★</span></span>
       `).join('');
 
-      // Duplicate content for seamless infinite scroll
       track.innerHTML = singlePass + singlePass;
     }
 
@@ -1244,29 +1795,146 @@
         ).join('');
       };
 
-      list.innerHTML = state.events.map((ev, index) => `
-        <div class="event-row">
-          <div class="event-meta">
-            <span class="cat-tag">${escapeHtml(ev.category)}</span>
-            <div class="event-title">${index + 1}. ${escapeHtml(ev.name)}</div>
+      list.innerHTML = state.events.map((ev, index) => {
+        const g = ev.gender || inferGenderFromName(ev.name);
+        return `
+          <div class="event-row">
+            <div class="event-meta">
+              <div class="tag-row">
+                <span class="cat-tag">${escapeHtml(ev.category)}</span>
+                <span class="gen-tag ${escapeHtml(g)}">${escapeHtml(g)}</span>
+              </div>
+              <div class="event-title">${index + 1}. ${escapeHtml(ev.name)}</div>
+            </div>
+            <div class="podium-selects">
+              <div class="podium-box">
+                <label>🥇 1st (5 pts)</label>
+                <select onchange="updateEventPosition('${ev.id}', 'first', this.value)">${houseOptions(ev.first)}</select>
+              </div>
+              <div class="podium-box">
+                <label>🥈 2nd (3 pts)</label>
+                <select onchange="updateEventPosition('${ev.id}', 'second', this.value)">${houseOptions(ev.second)}</select>
+              </div>
+              <div class="podium-box">
+                <label>🥉 3rd (1 pt)</label>
+                <select onchange="updateEventPosition('${ev.id}', 'third', this.value)">${houseOptions(ev.third)}</select>
+              </div>
+            </div>
+            <button type="button" class="btn-danger" onclick="deleteEvent('${ev.id}')" title="Remove Event" style="padding:0.4rem 0.65rem;">✕</button>
           </div>
-          <div class="podium-selects">
-            <div class="podium-box">
-              <label>🥇 1st (5 pts)</label>
-              <select onchange="updateEventPosition('${ev.id}', 'first', this.value)">${houseOptions(ev.first)}</select>
-            </div>
-            <div class="podium-box">
-              <label>🥈 2nd (3 pts)</label>
-              <select onchange="updateEventPosition('${ev.id}', 'second', this.value)">${houseOptions(ev.second)}</select>
-            </div>
-            <div class="podium-box">
-              <label>🥉 3rd (1 pt)</label>
-              <select onchange="updateEventPosition('${ev.id}', 'third', this.value)">${houseOptions(ev.third)}</select>
+        `;
+      }).join('');
+    }
+
+    /* Pictorial Top 3 Houses Modal when Sports Day Concludes */
+    function getTrophySVG(place) {
+      const palette = place === 1
+        ? { cup: '#fde047', rim: '#f59e0b', base: '#78350f', num: '1' }
+        : place === 2
+        ? { cup: '#f1f5f9', rim: '#94a3b8', base: '#334155', num: '2' }
+        : { cup: '#fdba74', rim: '#c2410c', base: '#431407', num: '3' };
+
+      return `
+        <svg viewBox="0 0 100 100" width="78" height="78" aria-hidden="true">
+          <defs>
+            <linearGradient id="cupGrad${place}" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="${palette.cup}" />
+              <stop offset="100%" stop-color="${palette.rim}" />
+            </linearGradient>
+          </defs>
+          <path d="M25 22 H12 C12 42 22 48 30 48" fill="none" stroke="${palette.cup}" stroke-width="6" stroke-linecap="round"/>
+          <path d="M75 22 H88 C88 42 78 48 70 48" fill="none" stroke="${palette.cup}" stroke-width="6" stroke-linecap="round"/>
+          <path d="M25 16 H75 L69 52 C67 63 58 68 50 68 C42 68 33 63 31 52 Z" fill="url(#cupGrad${place})" stroke="#ffffff" stroke-width="2"/>
+          <rect x="44" y="68" width="12" height="14" fill="${palette.rim}"/>
+          <rect x="30" y="82" width="40" height="10" rx="4" fill="${palette.base}" stroke="#ffffff" stroke-width="1.5"/>
+          <text x="50" y="48" text-anchor="middle" font-size="24" font-weight="900" fill="#090d16" font-family="sans-serif">${palette.num}</text>
+        </svg>
+      `;
+    }
+
+    function openConcludePodium() {
+      const { sorted } = computeStandings('ALL', 'ALL');
+      const top3 = sorted.slice(0, 3);
+      // Arrange visually as: 2nd (Left), 1st (Center Elevated), 3rd (Right)
+      const podiumOrder = [
+        { item: top3[1], place: 2, label: '🥈 2ND PLACE • RUNNER-UP' },
+        { item: top3[0], place: 1, label: '👑 1ST PLACE • CHAMPIONS' },
+        { item: top3[2], place: 3, label: '🥉 3RD PLACE • 2ND RUNNER-UP' }
+      ];
+
+      const stage = document.getElementById('podiumStage');
+      stage.innerHTML = podiumOrder.map(({ item, place, label }) => `
+        <div class="podium-col place-${place}">
+          <div class="pictorial-card ${item.id} ${place === 1 ? 'champion-glow' : ''}">
+            <div class="trophy-graphic">${getTrophySVG(place)}</div>
+            <div class="podium-house-title">${item.name}</div>
+            <div style="font-size:0.75rem; font-weight:700; opacity:0.9;">${item.motto}</div>
+            <div class="podium-pts">${item.total} <span style="font-size:0.95rem; font-weight:800;">PTS</span></div>
+            <div class="podium-medals">
+              🥇 ${item.gold} &nbsp;•&nbsp; 🥈 ${item.silver} &nbsp;•&nbsp; 🥉 ${item.bronze} &nbsp;•&nbsp; 🛡️ ${item.disciplinePoints}
             </div>
           </div>
-          <button type="button" class="btn-danger" onclick="deleteEvent('${ev.id}')" title="Remove Event" style="padding:0.4rem 0.65rem;">✕</button>
+          <div class="pedestal-step step-${place}">${label}</div>
         </div>
       `).join('');
+
+      document.getElementById('podiumModal').classList.remove('hidden');
+      launchConfetti(150);
+    }
+
+    function closeConcludePodium() {
+      document.getElementById('podiumModal').classList.add('hidden');
+    }
+
+    /* Confetti Celebration Engine */
+    let confettiParticles = [];
+    let confettiAnimId = null;
+
+    function launchConfetti(count = 100) {
+      const canvas = document.getElementById('confettiCanvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+
+      const colors = ['#ef4444', '#3b82f6', '#22c55e', '#facc15', '#fbbf24', '#ffffff'];
+      for (let i = 0; i < count; i++) {
+        confettiParticles.push({
+          x: Math.random() * canvas.width,
+          y: -20 - Math.random() * canvas.height * 0.4,
+          w: 7 + Math.random() * 7,
+          h: 10 + Math.random() * 8,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          vx: (Math.random() - 0.5) * 4.5,
+          vy: 2.8 + Math.random() * 4.2,
+          rot: Math.random() * 360,
+          vRot: (Math.random() - 0.5) * 10
+        });
+      }
+
+      if (!confettiAnimId) {
+        const tick = () => {
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          confettiParticles.forEach(p => {
+            p.x += p.vx;
+            p.y += p.vy;
+            p.rot += p.vRot;
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            ctx.rotate((p.rot * Math.PI) / 180);
+            ctx.fillStyle = p.color;
+            ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+            ctx.restore();
+          });
+          confettiParticles = confettiParticles.filter(p => p.y < canvas.height + 30);
+          if (confettiParticles.length > 0) {
+            confettiAnimId = requestAnimationFrame(tick);
+          } else {
+            confettiAnimId = null;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+          }
+        };
+        confettiAnimId = requestAnimationFrame(tick);
+      }
     }
 
     function adjustDiscipline(houseId, delta) {
@@ -1295,12 +1963,14 @@
       ev[place] = houseId;
       saveState();
       renderScoreboard();
+      renderCategoryGenderLeaders();
     }
 
     function addSingleEvent(e) {
       e.preventDefault();
       const nameInput = document.getElementById('newEventName');
       const catInput = document.getElementById('newEventCategory');
+      const genInput = document.getElementById('newEventGender');
       const name = nameInput.value.trim();
       if (!name) return;
 
@@ -1308,6 +1978,7 @@
         id: 'ev-' + Date.now(),
         name,
         category: catInput.value,
+        gender: genInput.value,
         first: '',
         second: '',
         third: ''
@@ -1365,6 +2036,14 @@
       return 'Junior';
     }
 
+    function normalizeGender(raw, eventName) {
+      const val = String(raw || '').trim().toLowerCase();
+      if (val.startsWith('boy') || val === 'm' || val === 'male') return 'Boys';
+      if (val.startsWith('girl') || val === 'f' || val === 'female') return 'Girls';
+      if (val.startsWith('open') || val.startsWith('mix')) return 'Open';
+      return inferGenderFromName(eventName);
+    }
+
     function handleFileUpload(event) {
       const file = event.target.files[0];
       if (!file) return;
@@ -1377,16 +2056,19 @@
 
         lines.forEach((line, idx) => {
           const cols = line.split(',').map(c => c.trim().replace(/^"|"$/g, ''));
-          if (idx === 0 && cols[0].toLowerCase().includes('event')) return; // skip header
+          if (idx === 0 && cols[0].toLowerCase().includes('event')) return;
           if (!cols[0]) return;
 
+          // Supports both 5-column (Event,Category,1st,2nd,3rd) and 6-column (Event,Category,Gender,1st,2nd,3rd)
+          const hasGenderCol = cols.length >= 6 || ['boys', 'girls', 'open', 'mixed', 'male', 'female'].includes((cols[2] || '').toLowerCase());
           imported.push({
             id: 'ev-' + Date.now() + '-' + idx,
             name: cols[0],
             category: normalizeCategory(cols[1]),
-            first: normalizeHouse(cols[2]),
-            second: normalizeHouse(cols[3]),
-            third: normalizeHouse(cols[4])
+            gender: hasGenderCol ? normalizeGender(cols[2], cols[0]) : inferGenderFromName(cols[0]),
+            first: normalizeHouse(hasGenderCol ? cols[3] : cols[2]),
+            second: normalizeHouse(hasGenderCol ? cols[4] : cols[3]),
+            third: normalizeHouse(hasGenderCol ? cols[5] : cols[4])
           });
         });
 
@@ -1405,32 +2087,35 @@
 
     function downloadSampleCSV() {
       const csv = [
-        'Event Name,Category,1st Position,2nd Position,3rd Position',
-        '100m Sprint (Boys),Sub Junior,,,',
-        '100m Sprint (Girls),Sub Junior,,,',
-        'Obstacle Race,Sub Junior,,,',
-        '200m Race (Boys),Junior,,,',
-        '200m Race (Girls),Junior,,,',
-        'Hurdle Race,Junior,,,',
-        '400m Relay (Boys),Senior,,,',
-        '400m Relay (Girls),Senior,,,',
-        'Long Jump (Boys),Junior,,,',
-        'High Jump (Girls),Senior,,,',
-        'Shot Put (Boys),Senior,,,',
-        'Discus Throw (Girls),Junior,,,',
-        'House Drill,Senior,,,',
-        'Pyramids,Senior,,,',
-        'Maize Drill,Junior,,,',
-        'March Past,Senior,,,',
-        'Tug of War,Senior,,,'
+        'Event Name,Category,Gender,1st Position,2nd Position,3rd Position',
+        '100m Sprint (Boys),Sub Junior,Boys,,,',
+        '100m Sprint (Girls),Sub Junior,Girls,,,',
+        'Obstacle Race (Boys),Sub Junior,Boys,,,',
+        'Obstacle Race (Girls),Sub Junior,Girls,,,',
+        '200m Race (Boys),Junior,Boys,,,',
+        '200m Race (Girls),Junior,Girls,,,',
+        'Hurdle Race (Boys),Junior,Boys,,,',
+        'Hurdle Race (Girls),Junior,Girls,,,',
+        'Long Jump (Boys),Junior,Boys,,,',
+        'Long Jump (Girls),Junior,Girls,,,',
+        'Discus Throw (Girls),Junior,Girls,,,',
+        'Maize Drill (Open),Junior,Open,,,',
+        '400m Relay (Boys),Senior,Boys,,,',
+        '400m Relay (Girls),Senior,Girls,,,',
+        'High Jump (Girls),Senior,Girls,,,',
+        'Shot Put (Boys),Senior,Boys,,,',
+        'House Drill (Open),Senior,Open,,,',
+        'Pyramids (Open),Senior,Open,,,',
+        'March Past (Open),Senior,Open,,,',
+        'Tug of War (Boys),Senior,Boys,,,'
       ].join('\n');
       triggerDownload(csv, 'events_template.csv', 'text/csv');
     }
 
     function exportResultsCSV() {
-      const stats = computeStandings();
+      const { stats } = computeStandings('ALL', 'ALL');
       const rows = [
-        ['--- HOUSE STANDINGS ---'],
+        ['--- OVERALL HOUSE STANDINGS ---'],
         ['House', 'Event Points', 'Discipline Points (Max 10)', 'Grand Total', '1st', '2nd', '3rd'],
         ...HOUSES.map(h => {
           const s = stats[h.id];
@@ -1438,8 +2123,8 @@
         }),
         [],
         ['--- EVENT RESULTS ---'],
-        ['Event Name', 'Category', '1st Position (5 pts)', '2nd Position (3 pts)', '3rd Position (1 pt)'],
-        ...state.events.map(ev => [ev.name, ev.category, ev.first.toUpperCase(), ev.second.toUpperCase(), ev.third.toUpperCase()])
+        ['Event Name', 'Category', 'Gender', '1st Position (5 pts)', '2nd Position (3 pts)', '3rd Position (1 pt)'],
+        ...state.events.map(ev => [ev.name, ev.category, ev.gender || inferGenderFromName(ev.name), ev.first.toUpperCase(), ev.second.toUpperCase(), ev.third.toUpperCase()])
       ];
       const csv = rows.map(r => r.map(cell => `"${String(cell ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
       triggerDownload(csv, 'caesar_school_sports_results.csv', 'text/csv');
@@ -1465,6 +2150,14 @@
       renderScoreboard();
     }
 
+    function setGenderFilter(gen) {
+      activeGender = gen;
+      document.querySelectorAll('.gen-pill').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.gen === gen);
+      });
+      renderScoreboard();
+    }
+
     function setView(view) {
       currentView = view;
       document.querySelectorAll('.view-btn').forEach(btn => {
@@ -1473,11 +2166,13 @@
 
       const ws = document.getElementById('workspace');
       const sb = document.getElementById('scoreboardSection');
+      const ld = document.getElementById('leadersSection');
       const sc = document.getElementById('scorerSection');
 
       ws.classList.toggle('split-mode', view === 'split');
-      sb.classList.toggle('hidden', view === 'scorer');
-      sc.classList.toggle('hidden', view === 'scoreboard');
+      sb.classList.toggle('hidden', view === 'scorer' || view === 'leaders');
+      ld.classList.toggle('hidden', view === 'scorer' || view === 'split');
+      sc.classList.toggle('hidden', view === 'scoreboard' || view === 'leaders');
     }
 
     function toggleMarquee() {
@@ -1505,6 +2200,7 @@
 
     function renderAll() {
       renderScoreboard();
+      renderCategoryGenderLeaders();
       renderDisciplinePanel();
       renderEventsList();
     }
