@@ -20,7 +20,7 @@ A self-contained, single-page live digital scoreboard, analytics dashboard, and 
 - `index.html` — Complete standalone scoreboard web application (with embedded Caesar School crest).
 - `logo.png` — Caesar School official crest image.
 - `events_template.csv` — Sample CSV event schedule template with Category and Gender columns.
-- `README.md` — Project overview and GitHub Pages deployment guide.
+- `README.md` — Project overview and Cloudflare deployment guide.
 
 ---
 *Concept Designed and Developed by Ambik Mojumder*
