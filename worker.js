@@ -35,25 +35,24 @@ export class Scoreboard extends DurableObject {
   async checkPin(pin) {
     const secret = this.env.SCORER_PIN;
     if (!secret) return 'off';
+    // The right PIN always works, so wrong guesses from others cannot lock the scorer out.
+    if (await sameText(pin || '', secret)) return 'ok';
     const now = Date.now();
     const fails = ((await this.ctx.storage.get('fails')) || []).filter(t => now - t < FAIL_WINDOW);
     if (fails.length >= MAX_FAILS) return 'locked';
-    if (await sameText(pin || '', secret)) {
-      if (fails.length) await this.ctx.storage.delete('fails');
-      return 'ok';
-    }
     fails.push(now);
     await this.ctx.storage.put('fails', fails);
     return fails.length >= MAX_FAILS ? 'locked' : 'wrong';
   }
 
-  async save(pin, state, baseVersion, force) {
+  async save(pin, state, baseVersion, force, by) {
     const pinState = await this.checkPin(pin);
     if (pinState !== 'ok') return { pin: pinState };
     const doc = await this.load();
-    // Someone else saved since this device last synced.
-    if (!force && baseVersion !== doc.version) return { conflict: true, doc };
-    const next = { version: doc.version + 1, savedAt: new Date().toISOString(), state };
+    // Another device saved since this device last synced. (If this same device made the
+    // last save, its reply was lost on the way back: that is not a conflict.)
+    if (!force && baseVersion !== doc.version && !(by && doc.by === by)) return { conflict: true, doc };
+    const next = { version: doc.version + 1, savedAt: new Date().toISOString(), by: by || '', state };
     await this.ctx.storage.put('doc', next);
     return { version: next.version, savedAt: next.savedAt };
   }
@@ -90,7 +89,8 @@ export default {
       if (!state || typeof state !== 'object' || !Array.isArray(state.events)) {
         return reply({ error: 'Not scoreboard data.' }, 400);
       }
-      const result = await board.save(request.headers.get('x-scorer-pin'), state, body.baseVersion, body.force === true);
+      const by = typeof body.by === 'string' ? body.by.slice(0, 64) : '';
+      const result = await board.save(request.headers.get('x-scorer-pin'), state, body.baseVersion, body.force === true, by);
       if (result.pin) {
         const [status, error] = PIN_ERRORS[result.pin];
         return reply({ error, reason: result.pin }, status);

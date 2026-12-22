@@ -2134,6 +2134,13 @@
     let cloudBusy = false;
     let cloudEdits = 0;                // counts changes, so a save that raced a change stays "dirty"
     let applyingCloud = false;
+    const DEVICE_ID = (() => {          // lets Cloudflare recognise this device's own earlier save
+      try {
+        let id = localStorage.getItem('caesar_sports_device_id');
+        if (!id) { id = Date.now().toString(36) + Math.random().toString(36).slice(2, 10); localStorage.setItem('caesar_sports_device_id', id); }
+        return id;
+      } catch (e) { return 'dev-' + Math.random().toString(36).slice(2, 10); }
+    })();
 
     function loadCloudMeta() {
       try {
@@ -2162,7 +2169,8 @@
         method,
         cache: 'no-store',
         headers: Object.assign({ 'content-type': 'application/json' }, cloud.pin ? { 'x-scorer-pin': cloud.pin } : {}),
-        body: body ? JSON.stringify(body) : undefined
+        body: body ? JSON.stringify(body) : undefined,
+        signal: AbortSignal.timeout(10000)
       });
       let data = null;
       try { data = await res.json(); } catch (e) {}
@@ -2207,7 +2215,7 @@
     /* Both this device and Cloudflare have different scores: the scorer decides. */
     function resolveConflict(doc) {
       const when = doc.savedAt ? new Date(doc.savedAt).toLocaleString() : 'earlier';
-      if (confirm(`Cloudflare has different scores, saved ${when} (${stateSummary(doc.state)}).\nThis device has ${stateSummary(state)}.\n\nPress OK to LOAD the Cloudflare scores onto this device.\nPress Cancel to KEEP this device's scores.`)) {
+      if (confirm(`Cloudflare has different scores, saved ${when} (${stateSummary(doc.state)}).\nThis device has ${stateSummary(state)}.\n\nIf you were scoring on another device, press OK.\n\nPress OK to LOAD the Cloudflare scores onto this device.\nPress Cancel to KEEP this device's scores.`)) {
         applyCloudState(doc);
         cloudStatus = 'saved';
         lastCloudSave = Date.now();
@@ -2227,7 +2235,7 @@
       cloudStatus = 'saving';
       renderCloudStatus();
       try {
-        const { status, data } = await cloudFetch('PUT', '/api/state', { state, baseVersion: cloud.version, force: force === true });
+        const { status, data } = await cloudFetch('PUT', '/api/state', { state, baseVersion: cloud.version, force: force === true, by: DEVICE_ID });
         if (status === 200) {
           cloud.version = data.version;
           if (cloudEdits === editsAtSend) cloud.dirty = false;
@@ -2254,40 +2262,44 @@
 
     /* On page load, and when online saving is turned on: line up this device with Cloudflare. */
     async function syncCloud(firstConnect) {
-      if (!cloud.pin) return;
+      if (!cloud.pin || cloudBusy) return;
+      cloudBusy = true;                          // edits made meanwhile wait, so this answer cannot undo them
       cloudStatus = 'connecting';
       renderCloudStatus();
-      let doc;
+      let doc = null;
       try {
         const { status, data } = await cloudFetch('GET', '/api/state');
-        if (status !== 200) { cloudStatus = 'error'; renderCloudStatus(); return; }
-        doc = data;
+        if (status === 200) doc = data; else cloudStatus = 'error';
       } catch (e) {
         cloudStatus = 'offline';
-        renderCloudStatus();
-        return;
       }
+      cloudBusy = false;
+      if (!doc || !cloud.pin) { renderCloudStatus(); return; }
       const cloudHasScores = doc.state && Array.isArray(doc.state.events);
+      const mine = doc.by === DEVICE_ID;
       if (!cloudHasScores) {
         cloud.dirty = true;                      // Cloudflare is empty: upload this device's scores
         cloud.version = doc.version || 0;
+      } else if (doc.version < cloud.version) {
+        // An older answer than what this device already saved: ignore it.
       } else if (sameScores(doc.state, state)) {
         cloud.version = doc.version;
         cloud.dirty = false;
         cloudStatus = 'saved';
         lastCloudSave = Date.now();
-      } else if (!firstConnect && !cloud.dirty) {
-        applyCloudState(doc);                    // nothing new here: take the latest from Cloudflare
+      } else if (sameScores(state, DEFAULT_STATE) || (!firstConnect && !cloud.dirty)) {
+        applyCloudState(doc);                    // nothing of value here: take the scores from Cloudflare
         cloudStatus = 'saved';
         lastCloudSave = Date.now();
-      } else if (!firstConnect && cloud.dirty && doc.version === cloud.version) {
-        // Only this device changed since the last save: send the changes.
+      } else if (!firstConnect && cloud.dirty && (doc.version === cloud.version || mine)) {
+        // Only this device changed since its last save: send the changes.
       } else {
         const choice = resolveConflict(doc);
         if (choice === 'stop') { turnCloudOff(); return; }
         if (choice === 'overwrite') { cloud.version = doc.version; cloud.dirty = true; saveCloudMeta(); return pushCloud(true); }
       }
       saveCloudMeta();
+      if (cloudStatus === 'connecting') cloudStatus = cloud.dirty ? 'saving' : 'saved';
       renderCloudStatus();
       if (cloud.dirty) pushCloud();
     }
@@ -2303,7 +2315,7 @@
       cloudStatus = 'connecting';
       renderCloudStatus();
       try {
-        const { status, data } = await fetch('/api/check-pin', { method: 'POST', cache: 'no-store', headers: { 'x-scorer-pin': pin } })
+        const { status, data } = await fetch('/api/check-pin', { method: 'POST', cache: 'no-store', headers: { 'x-scorer-pin': pin }, signal: AbortSignal.timeout(10000) })
           .then(async r => ({ status: r.status, data: await r.json().catch(() => null) }));
         if (!data) throw new Error('not-api');
         if (status !== 200) {
@@ -2355,7 +2367,7 @@
 
     function retryCloud() {
       if (!cloud.pin || cloudBusy || cloudStatus === 'connecting' || cloudStatus === 'wrongpin') return;
-      if (cloudStatus === 'offline' && !cloud.dirty) { syncCloud(false); return; }
+      if ((cloudStatus === 'offline' || cloudStatus === 'error') && !cloud.dirty) { syncCloud(false); return; }
       if (cloud.dirty) pushCloud();
     }
     if (CLOUD_AVAILABLE) {
