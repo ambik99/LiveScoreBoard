@@ -1334,6 +1334,30 @@
 
     .hidden { display: none !important; }
 
+    /* Backup & Auto-Save */
+    .save-warning {
+      background: rgba(220, 38, 38, 0.18);
+      border: 1px solid rgba(239, 68, 68, 0.55);
+      color: #fecaca;
+      border-radius: 12px;
+      padding: 0.7rem 0.9rem;
+      font-size: 0.86rem;
+      font-weight: 700;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.6rem;
+    }
+    .backup-status {
+      display: grid;
+      gap: 0.25rem;
+      font-size: 0.82rem;
+      color: #cbd5e1;
+    }
+    .backup-status strong { color: #ffffff; }
+    .backup-status .bad { color: #fca5a5; font-weight: 700; }
+    .backup-help { margin-top: 0.55rem; font-size: 0.74rem; color: var(--text-muted); }
+
     /* Conclude Podium Modal */
     .podium-overlay {
       position: fixed;
@@ -1647,6 +1671,31 @@
     <!-- Redesigned Clean Scorer Panel -->
     <section id="scorerSection" class="scorer-panel hidden" aria-label="Event Scoring Panel">
 
+      <div id="saveWarning" class="save-warning hidden" role="alert">
+        <span>⚠️ This browser is not saving scores. They will be lost if this page is closed or refreshed.</span>
+        <button type="button" class="btn-danger" onclick="downloadBackup()">Save a backup file now</button>
+      </div>
+
+      <!-- 0. Backup & Auto-Save -->
+      <div class="card-box">
+        <div class="card-header">
+          <h2>💾 Backup &amp; Restore</h2>
+          <div class="toolbar-actions">
+            <button type="button" class="btn-secondary" id="autoSaveBtn" onclick="enableAutoSave()">📁 Auto-save to a file</button>
+            <button type="button" class="btn-secondary" onclick="downloadBackup()">⬇ Save backup</button>
+            <label class="btn-secondary" style="cursor:pointer;">
+              ⬆ Restore backup
+              <input type="file" id="backupRestoreInput" accept=".json,application/json" class="hidden" onchange="restoreBackup(event)" />
+            </label>
+          </div>
+        </div>
+        <div class="backup-status" aria-live="polite">
+          <div id="browserSaveStatus">Not saved yet.</div>
+          <div id="autoSaveStatus"></div>
+        </div>
+        <div class="backup-help">Scores are kept in this browser only. Save a backup every few events, or turn on auto-save (Chrome / Edge) and pick a file in a OneDrive or Google Drive folder. To continue on another browser or laptop, use Restore backup.</div>
+      </div>
+
       <div class="scorer-top-grid">
         <!-- 1. Pre-Assigned House Points -->
         <div class="card-box">
@@ -1858,9 +1907,219 @@
       return JSON.parse(JSON.stringify(DEFAULT_STATE));
     }
 
+    let browserSaveOk = true;
+    let lastBrowserSave = 0;
+
     function saveState() {
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        browserSaveOk = true;
+        lastBrowserSave = Date.now();
+      } catch (e) {
+        browserSaveOk = false;
+      }
+      renderSaveStatus();
+      queueAutoSave();
     }
+
+    /* ---------- Backup, restore & auto-save ---------- */
+    const BACKUP_APP = 'caesar-sports-scoreboard';
+    const HOUSE_IDS = ['red', 'blue', 'green', 'yellow'];
+    let autoSaveHandle = null;
+    let autoSaveState = 'off';   // off | on | paused | failed
+    let lastAutoSave = 0;
+    let autoSaveTimer = null;
+    let autoSaveChain = Promise.resolve();
+
+    function formatClock(t) {
+      return new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    }
+
+    function backupText() {
+      return JSON.stringify({ app: BACKUP_APP, version: 1, savedAt: new Date().toISOString(), state }, null, 1);
+    }
+
+    /* Checks a backup's contents so a bad file can never break the scoreboard. */
+    function normalizeState(raw) {
+      if (!raw || typeof raw !== 'object' || !Array.isArray(raw.events)) return null;
+      const house = v => HOUSE_IDS.includes(v) ? v : '';
+      const seen = new Set();
+      const events = raw.events.filter(ev => ev && typeof ev === 'object').map((ev, i) => {
+        let id = String(ev.id || '');
+        if (!id || seen.has(id)) id = 'ev-' + Date.now() + '-r' + i;
+        seen.add(id);
+        const name = String(ev.name || 'Unnamed event');
+        return {
+          id,
+          name,
+          category: CATEGORIES.includes(ev.category) ? ev.category : 'Junior',
+          gender: ['Boys', 'Girls', 'Open'].includes(ev.gender) ? ev.gender : inferGenderFromName(name),
+          rule: ev.rule === 'special' || ev.rule === 'standard' ? ev.rule : (isSpecialEventName(name) ? 'special' : 'standard'),
+          first: house(ev.first),
+          second: house(ev.second),
+          third: house(ev.third)
+        };
+      });
+      const preAssigned = {}, discipline = {};
+      HOUSE_IDS.forEach(id => {
+        const p = raw.preAssigned && raw.preAssigned[id] || {};
+        const d = raw.discipline && raw.discipline[id] || {};
+        preAssigned[id] = { points: Math.max(0, Math.round(Number(p.points) || 0)), note: String(p.note || '') };
+        discipline[id] = { points: Math.min(10, Math.max(0, Math.round(Number(d.points) || 0))), note: String(d.note || '') };
+      });
+      return { events, preAssigned, marchPastWinner: house(raw.marchPastWinner), discipline };
+    }
+
+    function downloadBackup() {
+      const t = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      triggerDownload(backupText(), `caesar_sports_backup_${pad(t.getHours())}${pad(t.getMinutes())}.json`, 'application/json');
+    }
+
+    function restoreBackup(event) {
+      const input = event.target;
+      const file = input.files[0];
+      input.value = '';
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        let parsed = null;
+        try { parsed = JSON.parse(e.target.result); } catch (err) {}
+        const restored = parsed && parsed.app === BACKUP_APP ? normalizeState(parsed.state) : null;
+        if (!restored) {
+          alert(`"${file.name}" is not a scoreboard backup file, so nothing was changed.`);
+          return;
+        }
+        const done = restored.events.filter(ev => ev.first || ev.second || ev.third).length;
+        const when = parsed.savedAt ? ' saved at ' + new Date(parsed.savedAt).toLocaleString() : '';
+        if (!confirm(`Restore this backup${when}?\n\nIt has ${restored.events.length} events, ${done} with results.\nIt REPLACES everything currently in this browser.`)) return;
+        state = restored;
+        saveState();
+        renderAll();
+      };
+      reader.readAsText(file);
+    }
+
+    function renderSaveStatus() {
+      const warn = document.getElementById('saveWarning');
+      const browser = document.getElementById('browserSaveStatus');
+      const auto = document.getElementById('autoSaveStatus');
+      const btn = document.getElementById('autoSaveBtn');
+      if (!warn || !browser) return;
+      warn.classList.toggle('hidden', browserSaveOk);
+      browser.innerHTML = !browserSaveOk
+        ? '<span class="bad">Saving in this browser FAILED. Save a backup file now.</span>'
+        : lastBrowserSave ? `Saved in this browser at <strong>${formatClock(lastBrowserSave)}</strong>` : 'Scores are saved in this browser. The time appears after the next change.';
+      if (!window.showSaveFilePicker) {
+        btn.classList.add('hidden');
+        auto.textContent = 'Auto-save to a file needs Chrome or Edge. Use Save backup instead.';
+        return;
+      }
+      const fname = autoSaveHandle ? escapeHtml(autoSaveHandle.name) : '';
+      if (autoSaveState === 'on') {
+        btn.textContent = '📁 Change auto-save file';
+        auto.innerHTML = `Auto-saving to <strong>${fname}</strong>` + (lastAutoSave ? ` (last at <strong>${formatClock(lastAutoSave)}</strong>)` : '');
+      } else if (autoSaveState === 'paused') {
+        btn.textContent = '▶ Resume auto-save';
+        auto.innerHTML = `<span class="bad">Auto-save to ${fname} is paused. Press Resume auto-save.</span>`;
+      } else if (autoSaveState === 'failed') {
+        btn.textContent = '📁 Auto-save to a file';
+        auto.innerHTML = `<span class="bad">Auto-save to ${fname} failed. Pick the file again or use Save backup.</span>`;
+      } else {
+        btn.textContent = '📁 Auto-save to a file';
+        auto.textContent = 'Auto-save is off.';
+      }
+    }
+
+    function queueAutoSave() {
+      if (!autoSaveHandle || autoSaveState !== 'on') return;
+      clearTimeout(autoSaveTimer);
+      autoSaveTimer = setTimeout(writeAutoSave, 600);
+    }
+
+    function writeAutoSave() {
+      const handle = autoSaveHandle;
+      const text = backupText();
+      autoSaveChain = autoSaveChain.then(async () => {
+        if (!handle || handle !== autoSaveHandle) return;
+        try {
+          if (handle.queryPermission && await handle.queryPermission({ mode: 'readwrite' }) !== 'granted') {
+            autoSaveState = 'paused';
+          } else {
+            const w = await handle.createWritable();
+            await w.write(text);
+            await w.close();
+            lastAutoSave = Date.now();
+            autoSaveState = 'on';
+          }
+        } catch (e) {
+          autoSaveState = 'failed';
+        }
+        renderSaveStatus();
+      });
+      return autoSaveChain;
+    }
+
+    /* The chosen file is remembered (IndexedDB) so auto-save can resume after a refresh. */
+    function handleStore(mode, fn) {
+      return new Promise((resolve) => {
+        try {
+          const req = indexedDB.open('caesar_sports_autosave', 1);
+          req.onupgradeneeded = () => req.result.createObjectStore('h');
+          req.onsuccess = () => {
+            try {
+              const tx = req.result.transaction('h', mode);
+              const r = fn(tx.objectStore('h'));
+              tx.oncomplete = () => resolve(r && r.result);
+              tx.onerror = tx.onabort = () => resolve(null);
+            } catch (e) { resolve(null); }
+          };
+          req.onerror = () => resolve(null);
+        } catch (e) { resolve(null); }
+      });
+    }
+
+    async function enableAutoSave() {
+      if (autoSaveState === 'paused' && autoSaveHandle) {
+        try {
+          if (await autoSaveHandle.requestPermission({ mode: 'readwrite' }) === 'granted') {
+            autoSaveState = 'on';
+            await writeAutoSave();
+          }
+        } catch (e) { autoSaveState = 'failed'; }
+        renderSaveStatus();
+        return;
+      }
+      let handle;
+      try {
+        handle = await window.showSaveFilePicker({
+          suggestedName: 'caesar_sports_autosave.json',
+          types: [{ description: 'Scoreboard backup', accept: { 'application/json': ['.json'] } }]
+        });
+      } catch (e) {
+        return; // picker closed without choosing a file
+      }
+      autoSaveHandle = handle;
+      autoSaveState = 'on';
+      await handleStore('readwrite', s => s.put(handle, 'file'));
+      await writeAutoSave();
+    }
+
+    async function restoreAutoSaveHandle() {
+      if (!window.showSaveFilePicker || !window.indexedDB) return;
+      const handle = await handleStore('readonly', s => s.get('file'));
+      if (!handle || !handle.queryPermission) return;
+      autoSaveHandle = handle;
+      try {
+        autoSaveState = await handle.queryPermission({ mode: 'readwrite' }) === 'granted' ? 'on' : 'paused';
+      } catch (e) { autoSaveState = 'paused'; }
+      renderSaveStatus();
+      if (autoSaveState === 'on') writeAutoSave();
+    }
+
+    window.addEventListener('beforeunload', (e) => {
+      if (!browserSaveOk) { e.preventDefault(); e.returnValue = ''; }
+    });
 
     function enterScoreboard() {
       document.getElementById('landingOverlay').classList.add('dismissed');
@@ -2549,6 +2808,8 @@
 
     document.body.classList.add('scoreboard-mode');
     renderAll();
+    renderSaveStatus();
+    restoreAutoSaveHandle();
   </script>
 </body>
 </html>
