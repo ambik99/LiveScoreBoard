@@ -1681,6 +1681,7 @@
         <div class="card-header">
           <h2>💾 Backup &amp; Restore</h2>
           <div class="toolbar-actions">
+            <button type="button" class="btn-secondary hidden" id="cloudBtn" onclick="toggleCloud()">☁️ Turn on online saving</button>
             <button type="button" class="btn-secondary" id="autoSaveBtn" onclick="enableAutoSave()">📁 Auto-save to a file</button>
             <button type="button" class="btn-secondary" onclick="downloadBackup()">⬇ Save backup</button>
             <label class="btn-secondary" style="cursor:pointer;">
@@ -1692,8 +1693,9 @@
         <div class="backup-status" aria-live="polite">
           <div id="browserSaveStatus">Not saved yet.</div>
           <div id="autoSaveStatus"></div>
+          <div id="cloudStatus" class="hidden"></div>
         </div>
-        <div class="backup-help">Scores are kept in this browser only. Save a backup every few events, or turn on auto-save (Chrome / Edge) and pick a file in a OneDrive or Google Drive folder. To continue on another browser or laptop, use Restore backup.</div>
+        <div class="backup-help">Scores are kept in this browser. Turn on online saving (needs the scorer PIN) to keep a copy on Cloudflare, so you can carry on from another browser or laptop. Also save a backup every few events, or turn on auto-save (Chrome / Edge) and pick a file in a OneDrive or Google Drive folder. Without online saving, use Restore backup to continue on another browser or laptop.</div>
       </div>
 
       <div class="scorer-top-grid">
@@ -1920,6 +1922,7 @@
       }
       renderSaveStatus();
       queueAutoSave();
+      markCloudChanged();
     }
 
     /* ---------- Backup, restore & auto-save ---------- */
@@ -2115,6 +2118,249 @@
       } catch (e) { autoSaveState = 'paused'; }
       renderSaveStatus();
       if (autoSaveState === 'on') writeAutoSave();
+    }
+
+    /* ---------- Online saving (Cloudflare) ----------
+       The scorer enters a PIN once per device. Every change is then copied to
+       Cloudflare, so the scores can be loaded on another browser or laptop.
+       If Cloudflare cannot be reached, scoring carries on in this browser and
+       the copy is sent when the connection is back. */
+    const CLOUD_KEY = 'caesar_sports_cloud_v1';
+    const CLOUD_AVAILABLE = location.protocol === 'https:' || location.protocol === 'http:';
+    let cloud = loadCloudMeta();       // { pin, version, dirty }
+    let cloudStatus = 'off';           // off | connecting | saved | saving | offline | wrongpin | locked | unavailable | error
+    let lastCloudSave = 0;
+    let cloudTimer = null;
+    let cloudBusy = false;
+    let cloudEdits = 0;                // counts changes, so a save that raced a change stays "dirty"
+    let applyingCloud = false;
+
+    function loadCloudMeta() {
+      try {
+        const m = JSON.parse(localStorage.getItem(CLOUD_KEY) || 'null');
+        if (m && typeof m.pin === 'string' && m.pin) return { pin: m.pin, version: Number(m.version) || 0, dirty: !!m.dirty };
+      } catch (e) {}
+      return { pin: '', version: 0, dirty: false };
+    }
+    function saveCloudMeta() {
+      try {
+        if (cloud.pin) localStorage.setItem(CLOUD_KEY, JSON.stringify(cloud));
+        else localStorage.removeItem(CLOUD_KEY);
+      } catch (e) {}
+    }
+
+    function stateSummary(s) {
+      const done = s.events.filter(ev => ev.first || ev.second || ev.third).length;
+      return `${s.events.length} events, ${done} with results`;
+    }
+    function sameScores(a, b) {
+      return JSON.stringify(normalizeState(a)) === JSON.stringify(normalizeState(b));
+    }
+
+    async function cloudFetch(method, path, body) {
+      const res = await fetch(path, {
+        method,
+        cache: 'no-store',
+        headers: Object.assign({ 'content-type': 'application/json' }, cloud.pin ? { 'x-scorer-pin': cloud.pin } : {}),
+        body: body ? JSON.stringify(body) : undefined
+      });
+      let data = null;
+      try { data = await res.json(); } catch (e) {}
+      if (!data || typeof data !== 'object') throw new Error('not-api');
+      return { status: res.status, data };
+    }
+
+    function cloudFailStatus(status, data) {
+      if (status === 401) return 'wrongpin';
+      if (status === 429) return 'locked';
+      if (status === 503 && data && data.reason === 'off') return 'unavailable';
+      return 'error';
+    }
+
+    /* Called by saveState() after every change. */
+    function markCloudChanged() {
+      if (!cloud.pin || applyingCloud) return;
+      cloudEdits++;
+      cloud.dirty = true;
+      saveCloudMeta();
+      if (cloudStatus === 'wrongpin') return;
+      clearTimeout(cloudTimer);
+      cloudTimer = setTimeout(pushCloud, 800);
+      if (cloudStatus === 'saved') cloudStatus = 'saving';
+      renderCloudStatus();
+    }
+
+    function applyCloudState(doc) {
+      const restored = normalizeState(doc.state);
+      if (!restored) return false;
+      applyingCloud = true;
+      state = restored;
+      saveState();
+      applyingCloud = false;
+      cloud.version = doc.version;
+      cloud.dirty = false;
+      saveCloudMeta();
+      renderAll();
+      return true;
+    }
+
+    /* Both this device and Cloudflare have different scores: the scorer decides. */
+    function resolveConflict(doc) {
+      const when = doc.savedAt ? new Date(doc.savedAt).toLocaleString() : 'earlier';
+      if (confirm(`Cloudflare has different scores, saved ${when} (${stateSummary(doc.state)}).\nThis device has ${stateSummary(state)}.\n\nPress OK to LOAD the Cloudflare scores onto this device.\nPress Cancel to KEEP this device's scores.`)) {
+        applyCloudState(doc);
+        cloudStatus = 'saved';
+        lastCloudSave = Date.now();
+        return 'loaded';
+      }
+      if (confirm(`Replace the Cloudflare copy with this device's scores (${stateSummary(state)})?\n\nPress Cancel to turn online saving off on this device and change nothing.`)) {
+        return 'overwrite';
+      }
+      return 'stop';
+    }
+
+    async function pushCloud(force) {
+      if (!cloud.pin || !cloud.dirty) return;
+      if (cloudBusy) { clearTimeout(cloudTimer); cloudTimer = setTimeout(pushCloud, 800); return; }
+      cloudBusy = true;
+      const editsAtSend = cloudEdits;
+      cloudStatus = 'saving';
+      renderCloudStatus();
+      try {
+        const { status, data } = await cloudFetch('PUT', '/api/state', { state, baseVersion: cloud.version, force: force === true });
+        if (status === 200) {
+          cloud.version = data.version;
+          if (cloudEdits === editsAtSend) cloud.dirty = false;
+          saveCloudMeta();
+          lastCloudSave = Date.now();
+          cloudStatus = 'saved';
+        } else if (status === 409 && data.doc) {
+          cloudBusy = false;
+          const choice = resolveConflict(data.doc);
+          if (choice === 'overwrite') return pushCloud(true);
+          if (choice === 'stop') turnCloudOff();
+          renderCloudStatus();
+          return;
+        } else {
+          cloudStatus = cloudFailStatus(status, data);
+        }
+      } catch (e) {
+        cloudStatus = 'offline';
+      }
+      cloudBusy = false;
+      renderCloudStatus();
+      if (cloud.dirty && cloudStatus === 'saved') { clearTimeout(cloudTimer); cloudTimer = setTimeout(pushCloud, 800); }
+    }
+
+    /* On page load, and when online saving is turned on: line up this device with Cloudflare. */
+    async function syncCloud(firstConnect) {
+      if (!cloud.pin) return;
+      cloudStatus = 'connecting';
+      renderCloudStatus();
+      let doc;
+      try {
+        const { status, data } = await cloudFetch('GET', '/api/state');
+        if (status !== 200) { cloudStatus = 'error'; renderCloudStatus(); return; }
+        doc = data;
+      } catch (e) {
+        cloudStatus = 'offline';
+        renderCloudStatus();
+        return;
+      }
+      const cloudHasScores = doc.state && Array.isArray(doc.state.events);
+      if (!cloudHasScores) {
+        cloud.dirty = true;                      // Cloudflare is empty: upload this device's scores
+        cloud.version = doc.version || 0;
+      } else if (sameScores(doc.state, state)) {
+        cloud.version = doc.version;
+        cloud.dirty = false;
+        cloudStatus = 'saved';
+        lastCloudSave = Date.now();
+      } else if (!firstConnect && !cloud.dirty) {
+        applyCloudState(doc);                    // nothing new here: take the latest from Cloudflare
+        cloudStatus = 'saved';
+        lastCloudSave = Date.now();
+      } else if (!firstConnect && cloud.dirty && doc.version === cloud.version) {
+        // Only this device changed since the last save: send the changes.
+      } else {
+        const choice = resolveConflict(doc);
+        if (choice === 'stop') { turnCloudOff(); return; }
+        if (choice === 'overwrite') { cloud.version = doc.version; cloud.dirty = true; saveCloudMeta(); return pushCloud(true); }
+      }
+      saveCloudMeta();
+      renderCloudStatus();
+      if (cloud.dirty) pushCloud();
+    }
+
+    async function toggleCloud() {
+      if (cloud.pin) {
+        if (!confirm('Turn off online saving on this device?\n\nScores already on Cloudflare stay there. This device stops sending changes.')) return;
+        turnCloudOff();
+        return;
+      }
+      const pin = (prompt('Enter the scorer PIN to turn on online saving:') || '').trim();
+      if (!pin) return;
+      cloudStatus = 'connecting';
+      renderCloudStatus();
+      try {
+        const { status, data } = await fetch('/api/check-pin', { method: 'POST', cache: 'no-store', headers: { 'x-scorer-pin': pin } })
+          .then(async r => ({ status: r.status, data: await r.json().catch(() => null) }));
+        if (!data) throw new Error('not-api');
+        if (status !== 200) {
+          cloudStatus = 'off';
+          renderCloudStatus();
+          alert(data.error || 'Online saving could not be turned on.');
+          return;
+        }
+      } catch (e) {
+        cloudStatus = 'off';
+        renderCloudStatus();
+        alert('Cannot reach Cloudflare right now. Check the internet connection and try again. Scores are still saved in this browser.');
+        return;
+      }
+      cloud = { pin, version: 0, dirty: false };
+      saveCloudMeta();
+      await syncCloud(true);
+    }
+
+    function turnCloudOff() {
+      clearTimeout(cloudTimer);
+      cloud = { pin: '', version: 0, dirty: false };
+      saveCloudMeta();
+      cloudStatus = 'off';
+      renderCloudStatus();
+    }
+
+    function renderCloudStatus() {
+      const btn = document.getElementById('cloudBtn');
+      const el = document.getElementById('cloudStatus');
+      if (!btn || !el || !CLOUD_AVAILABLE) return;
+      btn.classList.remove('hidden');
+      el.classList.remove('hidden');
+      btn.textContent = cloud.pin ? '☁️ Turn off online saving' : '☁️ Turn on online saving';
+      const when = lastCloudSave ? ` at <strong>${formatClock(lastCloudSave)}</strong>` : '';
+      const messages = {
+        off: 'Online saving is off. Scores are only on this device.',
+        connecting: 'Connecting to Cloudflare…',
+        saving: 'Saving online…',
+        saved: `Saved online${when}`,
+        offline: '<span class="bad">Offline: online saving will retry by itself. Scores are still saved in this browser.</span>',
+        wrongpin: '<span class="bad">Online saving stopped: the PIN is wrong. Turn online saving off and on again.</span>',
+        locked: '<span class="bad">Online saving paused after too many wrong PINs. It retries in a few minutes.</span>',
+        unavailable: '<span class="bad">Online saving is not set up on Cloudflare yet. Scores are still saved in this browser.</span>',
+        error: '<span class="bad">Online saving had a problem. It will retry by itself.</span>'
+      };
+      el.innerHTML = messages[cloudStatus] || messages.off;
+    }
+
+    function retryCloud() {
+      if (!cloud.pin || cloudBusy || cloudStatus === 'connecting' || cloudStatus === 'wrongpin') return;
+      if (cloudStatus === 'offline' && !cloud.dirty) { syncCloud(false); return; }
+      if (cloud.dirty) pushCloud();
+    }
+    if (CLOUD_AVAILABLE) {
+      setInterval(retryCloud, 15000);
+      window.addEventListener('online', retryCloud);
     }
 
     window.addEventListener('beforeunload', (e) => {
@@ -2810,6 +3056,8 @@
     renderAll();
     renderSaveStatus();
     restoreAutoSaveHandle();
+    renderCloudStatus();
+    syncCloud(false);
   </script>
 </body>
 </html>
