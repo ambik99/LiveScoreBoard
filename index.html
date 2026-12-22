@@ -2134,10 +2134,10 @@
     let cloudBusy = false;
     let cloudEdits = 0;                // counts changes, so a save that raced a change stays "dirty"
     let applyingCloud = false;
-    const DEVICE_ID = (() => {          // lets Cloudflare recognise this device's own earlier save
+    const DEVICE_ID = (() => {          // lets Cloudflare recognise this tab's own earlier save
       try {
-        let id = localStorage.getItem('caesar_sports_device_id');
-        if (!id) { id = Date.now().toString(36) + Math.random().toString(36).slice(2, 10); localStorage.setItem('caesar_sports_device_id', id); }
+        let id = sessionStorage.getItem('caesar_sports_tab_id');
+        if (!id) { id = Date.now().toString(36) + Math.random().toString(36).slice(2, 10); sessionStorage.setItem('caesar_sports_tab_id', id); }
         return id;
       } catch (e) { return 'dev-' + Math.random().toString(36).slice(2, 10); }
     })();
@@ -2170,7 +2170,7 @@
         cache: 'no-store',
         headers: Object.assign({ 'content-type': 'application/json' }, cloud.pin ? { 'x-scorer-pin': cloud.pin } : {}),
         body: body ? JSON.stringify(body) : undefined,
-        signal: AbortSignal.timeout(10000)
+        signal: AbortSignal.timeout ? AbortSignal.timeout(10000) : undefined
       });
       let data = null;
       try { data = await res.json(); } catch (e) {}
@@ -2215,7 +2215,8 @@
     /* Both this device and Cloudflare have different scores: the scorer decides. */
     function resolveConflict(doc) {
       const when = doc.savedAt ? new Date(doc.savedAt).toLocaleString() : 'earlier';
-      if (confirm(`Cloudflare has different scores, saved ${when} (${stateSummary(doc.state)}).\nThis device has ${stateSummary(state)}.\n\nIf you were scoring on another device, press OK.\n\nPress OK to LOAD the Cloudflare scores onto this device.\nPress Cancel to KEEP this device's scores.`)) {
+      if (confirm(`Cloudflare has different scores, saved ${when} (${stateSummary(doc.state)}).\nThis device has ${stateSummary(state)}.\n\nIf you were scoring on another device, press OK.\n\nPress OK to LOAD the Cloudflare scores onto this device (a backup file of this device's scores is downloaded first).\nPress Cancel to KEEP this device's scores.`)) {
+        downloadBackup();
         applyCloudState(doc);
         cloudStatus = 'saved';
         lastCloudSave = Date.now();
@@ -2275,7 +2276,8 @@
       }
       cloudBusy = false;
       if (!doc || !cloud.pin) { renderCloudStatus(); return; }
-      const cloudHasScores = doc.state && Array.isArray(doc.state.events);
+      // Only the demo data on Cloudflare counts as empty, so real scores replace it without a question.
+      const cloudHasScores = doc.state && Array.isArray(doc.state.events) && !sameScores(doc.state, DEFAULT_STATE);
       const mine = doc.by === DEVICE_ID;
       if (!cloudHasScores) {
         cloud.dirty = true;                      // Cloudflare is empty: upload this device's scores
@@ -2315,7 +2317,7 @@
       cloudStatus = 'connecting';
       renderCloudStatus();
       try {
-        const { status, data } = await fetch('/api/check-pin', { method: 'POST', cache: 'no-store', headers: { 'x-scorer-pin': pin }, signal: AbortSignal.timeout(10000) })
+        const { status, data } = await fetch('/api/check-pin', { method: 'POST', cache: 'no-store', headers: { 'x-scorer-pin': pin }, signal: AbortSignal.timeout ? AbortSignal.timeout(10000) : undefined })
           .then(async r => ({ status: r.status, data: await r.json().catch(() => null) }));
         if (!data) throw new Error('not-api');
         if (status !== 200) {
