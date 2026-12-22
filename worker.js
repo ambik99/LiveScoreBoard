@@ -66,39 +66,49 @@ const PIN_ERRORS = {
 
 export default {
   async fetch(request, env) {
-    const { pathname } = new URL(request.url);
-    const board = env.SCOREBOARD.getByName('main');
-
-    if (pathname === '/api/state' && request.method === 'GET') {
-      return reply(await board.load());
+    try {
+      return await handle(request, env);
+    } catch (err) {
+      // e.g. storage not ready in the first minute after a deploy: the page retries by itself
+      console.error(err);
+      return reply({ error: 'Cloudflare storage is busy. Try again in a minute.', reason: 'busy' }, 503);
     }
-
-    if (pathname === '/api/check-pin' && request.method === 'POST') {
-      const result = await board.checkPin(request.headers.get('x-scorer-pin'));
-      if (result === 'ok') return reply({ ok: true });
-      const [status, error] = PIN_ERRORS[result];
-      return reply({ error, reason: result }, status);
-    }
-
-    if (pathname === '/api/state' && request.method === 'PUT') {
-      const text = await request.text();
-      if (text.length > MAX_BODY) return reply({ error: 'Too large.' }, 413);
-      let body;
-      try { body = JSON.parse(text); } catch { return reply({ error: 'Not JSON.' }, 400); }
-      const state = body && body.state;
-      if (!state || typeof state !== 'object' || !Array.isArray(state.events)) {
-        return reply({ error: 'Not scoreboard data.' }, 400);
-      }
-      const by = typeof body.by === 'string' ? body.by.slice(0, 64) : '';
-      const result = await board.save(request.headers.get('x-scorer-pin'), state, body.baseVersion, body.force === true, by);
-      if (result.pin) {
-        const [status, error] = PIN_ERRORS[result.pin];
-        return reply({ error, reason: result.pin }, status);
-      }
-      if (result.conflict) return reply({ error: 'Changed on another device.', doc: result.doc }, 409);
-      return reply(result);
-    }
-
-    return reply({ error: 'Not found.' }, 404);
   }
 };
+
+async function handle(request, env) {
+  const { pathname } = new URL(request.url);
+  const board = env.SCOREBOARD.getByName('main');
+
+  if (pathname === '/api/state' && request.method === 'GET') {
+    return reply(await board.load());
+  }
+
+  if (pathname === '/api/check-pin' && request.method === 'POST') {
+    const result = await board.checkPin(request.headers.get('x-scorer-pin'));
+    if (result === 'ok') return reply({ ok: true });
+    const [status, error] = PIN_ERRORS[result];
+    return reply({ error, reason: result }, status);
+  }
+
+  if (pathname === '/api/state' && request.method === 'PUT') {
+    const text = await request.text();
+    if (text.length > MAX_BODY) return reply({ error: 'Too large.' }, 413);
+    let body;
+    try { body = JSON.parse(text); } catch { return reply({ error: 'Not JSON.' }, 400); }
+    const state = body && body.state;
+    if (!state || typeof state !== 'object' || !Array.isArray(state.events)) {
+      return reply({ error: 'Not scoreboard data.' }, 400);
+    }
+    const by = typeof body.by === 'string' ? body.by.slice(0, 64) : '';
+    const result = await board.save(request.headers.get('x-scorer-pin'), state, body.baseVersion, body.force === true, by);
+    if (result.pin) {
+      const [status, error] = PIN_ERRORS[result.pin];
+      return reply({ error, reason: result.pin }, status);
+    }
+    if (result.conflict) return reply({ error: 'Changed on another device.', doc: result.doc }, 409);
+    return reply(result);
+  }
+
+  return reply({ error: 'Not found.' }, 404);
+}
